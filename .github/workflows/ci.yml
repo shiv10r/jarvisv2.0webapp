@@ -19,7 +19,7 @@ jobs:
       - name: Limits check (tests, then repo scan)
         run: |
           if [ -f scripts/check-limits.mjs ]; then
-            node --test scripts/
+            node --test scripts/*.test.mjs
             node scripts/check-limits.mjs
           fi
       - name: Detect scripts
@@ -27,11 +27,16 @@ jobs:
         run: |
           if [ ! -f package.json ]; then echo "No package.json, skipping npm steps"; exit 0; fi
           echo "pkg=true" >> "$GITHUB_OUTPUT"
+          # Once package.json exists, typecheck and build are REQUIRED (fail if
+          # missing). test stays optional until unit tests exist.
           for n in typecheck test build; do
             if node -e "process.exit(require('./package.json').scripts?.['$n']?0:1)"; then
               echo "$n=true" >> "$GITHUB_OUTPUT"
+            elif [ "$n" = "test" ]; then
+              echo "No 'test' script yet, skipping"
             else
-              echo "No '$n' script, skipping"
+              echo "::error::package.json has no '$n' script (required)"
+              exit 1
             fi
           done
       - name: Cache npm
