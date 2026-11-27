@@ -87,7 +87,6 @@ test('flags important in .ts and scans e2e', () => {
   assert.ok(IMPORTANT_EXTS.includes('.ts'));
   assert.ok(ROOTS.includes('e2e'));
   const root = fixture({ 'e2e/x.ts': 'a = 1; // !' + 'important\n' });
-' });
   assert.equal(check(root).length, 1);
   rmSync(root, { recursive: true });
 });
