@@ -16,7 +16,8 @@ Web app for Jarvis 2.0: React 19 + TypeScript + Vite PWA for phone, tablet and d
 ## UI rules
 
 - Phone first (320–440 px), safe areas, 44 px touch targets; desktop adds panels.
-- Colors, spacing and type only from design tokens. No `!important`. No file over 400 lines.
+- Colors, spacing and type only from design tokens. No `!important`.
+- **File size (hard rule, learned from v1's 1,800-line `App.tsx` and 19 numbered CSS files):** no source or style file over 300 lines. `App.tsx` only wires providers and routes (about 80 lines). One CSS Module per component, next to it; the only global CSS is tokens + reset (under 150 lines). No numbered "part" files. Large data lives in JSON, not TS. The guard blocks writing a file over 300 lines and the build check flags edits that cross it.
 - Dark (default) and light themes; text contrast 4.5:1 in both.
 - Microphone starts only on a tap (push-to-talk); speaking interrupts spoken replies.
 - Every agent step shows its tier; T2 shows a confirm card; "Stop" is always visible during a run.
