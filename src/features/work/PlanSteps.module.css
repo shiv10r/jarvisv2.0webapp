@@ -1,0 +1,172 @@
+.root {
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+}
+
+.summary {
+  margin: 0 0 var(--space-3);
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-md);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--focus-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.item[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.marker {
+  display: inline-flex;
+  flex: 0 0 var(--space-5);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.running .marker {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.done .marker,
+.succeeded .marker {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.failed .marker {
+  background: var(--blocked-soft);
+  color: var(--blocked);
+}
+
+.skipped .marker,
+.undone .marker {
+  background: var(--surface-hover);
+  color: var(--fg-faint);
+}
+
+.waiting_approval .marker {
+  background: var(--confirm-soft);
+  color: var(--confirm);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  color: var(--fg);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+}
+
+.status {
+  color: var(--fg-muted);
+}
+
+.running .status,
+.waiting_approval .status {
+  color: var(--accent);
+}
+
+.done .status,
+.succeeded .status {
+  color: var(--ok);
+}
+
+.failed .status {
+  color: var(--blocked);
+}
+
+.skipped .status,
+.undone .status {
+  color: var(--fg-faint);
+}
+
+.tier,
+.tool,
+.badge {
+  padding: var(--space-1) var(--space-2);
+  border: var(--focus-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+}
+
+.badge {
+  border-color: var(--confirm);
+  background: var(--confirm-soft);
+  color: var(--confirm);
+}
+
+.skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-4);
+  border: var(--focus-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--fg-muted);
+}
+
+.spinner {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--focus-width) solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: var(--radius-pill);
+  animation: spin var(--dur-orb) var(--ease-inout) infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
