@@ -1,9 +1,28 @@
-// App only wires things up (CLAUDE.md rule 9). Features live in src/features.
+// App only wires things up (CLAUDE.md rule 9). Features live in src/features, logic in src/lib.
+import { useState } from 'react'
+import { RunView } from '../features/run/RunView'
+import { ModePills } from '../features/shell/ModePills'
+import { useTheme } from '../features/shell/useTheme'
+import { createRun } from '../lib/api/client'
+import { connectHub } from '../lib/realtime/hubClient'
+import { canListen, listen, speak } from '../lib/voice/browserSpeech'
+import type { Mode } from '../features/shell/modeStore'
+
+const API_URL: string = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_API_URL ?? 'http://localhost:5080'
+
 export function App() {
+  const theme = useTheme()
+  const [mode, setMode] = useState<Mode>('ask')
   return (
-    <main style={{ padding: 'var(--space-4, 16px)', color: 'var(--color-text, #eee)' }}>
-      <h1>Jarvis</h1>
-      <p>Web app scaffold. Features arrive as separate components.</p>
+    <main>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px' }}>
+        <strong>Jarvis</strong>
+        <button type="button" aria-label="Toggle theme" onClick={() => theme.setChoice(theme.resolved === 'dark' ? 'light' : 'dark')}>
+          {theme.resolved === 'dark' ? 'Light' : 'Dark'}
+        </button>
+      </header>
+      <ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />
+      <RunView baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : undefined} />
     </main>
   )
 }
