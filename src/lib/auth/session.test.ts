@@ -1,0 +1,40 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { authHeaders, getDeviceId, getToken, setToken } from './session'
+
+describe('session', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => vi.restoreAllMocks())
+
+  it('stores and reads the token, trimmed, and clears it', () => {
+    setToken('  secret-token  ')
+    expect(getToken()).toBe('secret-token')
+    setToken('')
+    expect(getToken()).toBe('')
+  })
+
+  it('creates one stable device id and keeps it', () => {
+    const a = getDeviceId()
+    expect(a).toMatch(/^web_[0-9a-f]{12}$/)
+    expect(getDeviceId()).toBe(a)
+  })
+
+  it('headers carry the bearer token and the device id, and never a trust claim', () => {
+    const h = authHeaders('abc')
+    expect(h.Authorization).toBe('Bearer abc')
+    expect(h['X-Device-Id']).toBeTruthy()
+    expect(Object.keys(h).some((k) => /trust|kind/i.test(k))).toBe(false)
+  })
+
+  it('no token means no Authorization header', () => {
+    expect(authHeaders('').Authorization).toBeUndefined()
+  })
+
+  it('works when storage throws', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    expect(getToken()).toBe('')
+    expect(() => setToken('x')).not.toThrow()
+    expect(getDeviceId()).toBe('web_unsaved')
+    expect(authHeaders('t').Authorization).toBe('Bearer t')
+  })
+})

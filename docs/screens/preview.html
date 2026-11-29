@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis shell preview</title>
+<style>
+:root{--font-ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--r-md:10px;--r-lg:16px;--touch:44px;--dur:200ms;--ease:cubic-bezier(.2,.7,.2,1)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0c13;--raised:#10131d;--surface:#151926;--hover:#1c2132;--line:#262c3f;--line2:#3a4260;--fg:#eceef5;--muted:#9aa1b8;
+--accent:#8088f8;--accent-h:#939afa;--ink:#0a0c13;--accent-soft:rgb(128 136 248/.14);--listen:#f472b6;--listen-soft:rgb(244 114 182/.16);--ok:#4cc38a;--confirm:#f2b34c;--confirm-soft:rgb(242 179 76/.14);--focus:#b5baff;--glow:0 0 64px rgb(128 136 248/.28)}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f6fa;--raised:#eeeef5;--surface:#fff;--hover:#f1f1f8;--line:#dcdde8;--line2:#bfc1d3;--fg:#141625;--muted:#565c74;
+--accent:#4e57d6;--accent-h:#3f48c2;--ink:#fff;--accent-soft:rgb(78 87 214/.1);--listen:#be185d;--listen-soft:rgb(190 24 93/.1);--ok:#1b7a4e;--confirm:#8f5700;--confirm-soft:rgb(143 87 0/.1);--focus:#3f48c2;--glow:0 0 56px rgb(78 87 214/.2)}
+*{box-sizing:border-box;margin:0}
+body{font:400 16px/24px var(--font-ui);background:var(--bg);color:var(--fg);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{max-width:960px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh}
+.top{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.brand{font-weight:600;letter-spacing:-.01em}
+.modes{display:flex;gap:var(--s1);flex:1;overflow-x:auto;padding:var(--s1);scrollbar-width:none}
+.mode{min-height:var(--touch);padding:0 var(--s3);border-radius:var(--r-md);font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:background var(--dur) var(--ease)}
+.mode:hover{background:var(--hover);color:var(--fg)}
+.mode[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.icon{flex:none;width:var(--touch);height:var(--touch);border-radius:var(--r-md);border:1px solid var(--line);color:var(--muted);display:grid;place-items:center}
+.icon:hover{background:var(--hover);color:var(--fg)}
+main{flex:1;display:grid;gap:var(--s5);padding:var(--s5) var(--s4) var(--s7);grid-template-columns:minmax(0,1fr)}
+.stage{display:flex;flex-direction:column;align-items:center;gap:var(--s4);padding-top:var(--s4)}
+.orb{position:relative;width:176px;height:176px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--surface),var(--raised));border:1px solid var(--line2);box-shadow:var(--glow);transition:border-color var(--dur),box-shadow var(--dur)}
+.wave{display:flex;align-items:center;gap:5px;height:64px}
+.wave i{display:block;width:5px;height:12px;border-radius:3px;background:var(--accent);animation:bar 1.1s var(--ease) infinite alternate;animation-delay:calc(var(--i)*-.13s)}
+@keyframes bar{from{transform:scaleY(.4)}to{transform:scaleY(3.6)}}
+.orb[data-state=listening]{border-color:var(--listen);box-shadow:0 0 0 6px var(--listen-soft)}
+.orb[data-state=listening] .wave i{background:var(--listen)}
+.orb[data-state=thinking]::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid transparent;border-top-color:var(--accent);animation:spin 1.2s linear infinite}
+.orb[data-state=thinking] .wave i{animation:none;transform:scaleY(.5);opacity:.5}
+.orb[data-state=speaking] .wave i{animation-duration:.8s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.label{font-size:14px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:var(--s2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.orb[data-state=listening]~.label .dot{background:var(--listen)}
+.caption{font-size:22px;line-height:30px;text-align:center;max-width:22ch;letter-spacing:-.01em}
+.states{display:flex;gap:var(--s2);flex-wrap:wrap;justify-content:center}
+.chip{min-height:var(--touch);padding:0 var(--s4);border-radius:999px;border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.chip[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.panel{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
+h2{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.steps{list-style:none;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.step{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-top:1px solid var(--line);align-items:flex-start}
+.step:first-child{border-top:0}
+.mark{flex:none;width:20px;height:20px;border-radius:50%;margin-top:2px;display:grid;place-items:center;font-size:12px;border:2px solid var(--line2)}
+.done .mark{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.run .mark{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+.wait .mark{border-color:var(--confirm)}
+.step b{font-weight:500;display:block}
+.step small{font-size:13px;line-height:18px;color:var(--muted);font-family:var(--font-mono)}
+.tier{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 var(--s2);line-height:20px;white-space:nowrap}
+.card{border:1px solid var(--confirm);background:var(--confirm-soft);border-radius:var(--r-lg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.tag{font-size:12px;font-weight:600;color:var(--confirm);letter-spacing:.04em;text-transform:uppercase}
+.card p{font-size:15px}
+pre{font:13px/20px var(--font-mono);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3);overflow-x:auto}
+.actions{display:flex;gap:var(--s2);flex-wrap:wrap}
+.btn{min-height:var(--touch);padding:0 var(--s4);border-radius:var(--r-md);font-weight:500;border:1px solid var(--line2);transition:background var(--dur)}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);flex:1}
+.btn.primary:hover{background:var(--accent-h)}
+.hint{font-size:13px;color:var(--muted)}
+.hold{position:sticky;bottom:0;padding:var(--s3) var(--s4) var(--s4);background:linear-gradient(transparent,var(--bg) 40%);display:flex;justify-content:center}
+.btn.talk{min-height:56px;width:100%;max-width:360px;border-radius:999px;background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
+.btn.talk:hover{background:var(--accent-h)}
+@media(min-width:768px){main{grid-template-columns:minmax(280px,1fr) minmax(320px,1.2fr);align-items:start;padding-top:var(--s6)}.stage{position:sticky;top:88px}.hold{display:none}}
+@media(prefers-reduced-motion:reduce){*,::after{animation:none;transition:none}.orb[data-state=thinking]::after{border-color:var(--accent)}.wave i{transform:scaleY(2)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">Jarvis</span>
+    <nav class="modes" aria-label="Mode">
+      <button class="mode" aria-pressed="false">Ask</button>
+      <button class="mode" aria-pressed="true">Code</button>
+      <button class="mode" aria-pressed="false">Build</button>
+      <button class="mode" aria-pressed="false">Owner</button>
+      <button class="mode" aria-pressed="false">Demo</button>
+    </nav>
+    <button class="icon" id="theme" aria-label="Switch to light theme" title="Theme">&#9680;</button>
+  </header>
+  <main>
+    <section class="stage" aria-label="Voice">
+      <div class="orb" id="orb" data-state="listening" role="img" aria-label="Voice orb">
+        <div class="wave" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i></div>
+      </div>
+      <div class="label" role="status" aria-live="polite"><span class="dot"></span><span id="state">Listening</span></div>
+      <p class="caption" id="cap">"Fix the failing login test."</p>
+      <div class="states" role="group" aria-label="Preview orb state">
+        <button class="chip" aria-pressed="true" data-s="listening">Listening</button>
+        <button class="chip" aria-pressed="false" data-s="thinking">Thinking</button>
+        <button class="chip" aria-pressed="false" data-s="speaking">Speaking</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Timeline</h2>
+      <ol class="steps">
+        <li class="step done"><span class="mark">&#10003;</span><div><b>Understood the task</b><small>mode: code, intent: fix_test</small></div></li>
+        <li class="step done"><span class="mark">&#10003;</span><div><b>Ran the tests</b><small>npm test, 1 failed of 42</small></div><span class="tier">T1</span></li>
+        <li class="step run"><span class="mark"></span><div><b>Reading auth.test.ts</b><small>src/features/auth</small></div><span class="tier">T0</span></li>
+        <li class="step wait"><span class="mark"></span><div><b>Apply the fix</b><small>waiting for your OK</small></div><span class="tier">T2</span></li>
+      </ol>
+      <div class="card" role="group" aria-label="Approval needed">
+        <span class="tag">Needs your OK</span>
+        <p>I would like to change one line so the login test stops failing. Nothing leaves your machine.</p>
+<pre>- expect(token).toBe(null)
++ expect(token).toBeTruthy()</pre>
+        <div class="actions">
+          <button class="btn primary">Approve</button>
+          <button class="btn">Edit</button>
+          <button class="btn">Deny</button>
+        </div>
+        <span class="hint">Or say "confirm" or "cancel".</span>
+      </div>
+    </section>
+  </main>
+  <div class="hold"><button class="btn talk">Hold to talk</button></div>
+</div>
+<script>
+var r=document.documentElement,t=document.getElementById('theme');
+t.onclick=function(){var l=r.dataset.theme==='dark';r.dataset.theme=l?'light':'dark';t.setAttribute('aria-label',l?'Switch to dark theme':'Switch to light theme')};
+var caps={listening:'"Fix the failing login test."',thinking:'Planning four steps...',speaking:'Found it. One test, one line.'};
+document.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed',c===b)});
+ var s=b.dataset.s;document.getElementById('orb').dataset.state=s;
+ document.getElementById('state').textContent=s[0].toUpperCase()+s.slice(1);document.getElementById('cap').textContent=caps[s]}});
+document.querySelectorAll('.mode').forEach(function(b){b.onclick=function(){document.querySelectorAll('.mode').forEach(function(c){c.setAttribute('aria-pressed',c===b)})}});
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+name: CI
+on:
+  pull_request:
+    branches: [devlop01, main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Limits check (tests, then repo scan)
+        run: |
+          if [ -f scripts/check-limits.mjs ]; then
+            node --test scripts/*.test.mjs
+            node scripts/check-limits.mjs
+          fi
+      - name: Detect scripts
+        id: s
+        run: |
+          if [ ! -f package.json ]; then echo "No package.json, skipping npm steps"; exit 0; fi
+          echo "pkg=true" >> "$GITHUB_OUTPUT"
+          # Once package.json exists, typecheck and build are REQUIRED (fail if
+          # missing). test stays optional until unit tests exist.
+          for n in typecheck test build; do
+            if node -e "process.exit(require('./package.json').scripts?.['$n']?0:1)"; then
+              echo "$n=true" >> "$GITHUB_OUTPUT"
+            elif [ "$n" = "test" ]; then
+              echo "No 'test' script yet, skipping"
+            else
+              echo "::error::package.json has no '$n' script (required)"
+              exit 1
+            fi
+          done
+      - name: Cache npm
+        if: steps.s.outputs.pkg == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/npm-cache
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - name: Install
+        if: steps.s.outputs.pkg == 'true'
+        run: npm ci --cache "${{ runner.temp }}/npm-cache"
+      - name: Typecheck
+        if: steps.s.outputs.typecheck == 'true'
+        run: npm run typecheck
+      - name: Test
+        if: steps.s.outputs.test == 'true'
+        run: npm test
+      - name: Build
+        if: steps.s.outputs.build == 'true'
+        run: npm run build

@@ -1,0 +1,18 @@
+.captions {
+  margin: 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  font-size: var(--text-lg, 1.125rem);
+  line-height: 1.5;
+  color: var(--color-text, #e8e9ee);
+}
+
+.partial {
+  color: var(--color-text-muted, #9a9cab);
+}
+
+.low {
+  background: var(--color-warning-bg, rgba(255, 184, 0, 0.18));
+  color: inherit;
+  border-bottom: 2px solid var(--color-warning, #ffb800);
+  border-radius: var(--radius-sm, 4px);
+}
