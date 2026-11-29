@@ -1,0 +1,126 @@
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  padding: var(--space-4, 16px);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.orb {
+  align-self: center;
+  min-width: 120px;
+  padding: var(--space-3, 12px) var(--space-5, 20px);
+  border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--color-border, #2a2c38);
+  color: var(--color-text-muted, #9a9cab);
+  text-align: center;
+}
+
+.orb[data-state='thinking'],
+.orb[data-state='speaking'] {
+  border-color: var(--color-accent, #8088f8);
+  color: var(--color-text, #e8e9ee);
+}
+
+.orb[data-state='listening'] {
+  border-color: var(--color-listening, #f472b6);
+}
+
+.orb[data-state='needs_confirm'] {
+  border-color: var(--color-warning, #ffb800);
+  color: var(--color-warning, #ffb800);
+}
+
+.tools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.tools li {
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-left: 3px solid var(--color-border, #2a2c38);
+  background: var(--color-surface, #14151b);
+  border-radius: var(--radius-sm, 4px);
+}
+
+.tools li[data-phase='done'] { border-left-color: var(--color-success, #34d399); }
+.tools li[data-phase='failed'],
+.tools li[data-phase='denied'] { border-left-color: var(--color-danger, #f87171); }
+
+.approval {
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--color-warning, #ffb800);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface, #14151b);
+  display: flex;
+  gap: var(--space-3, 12px);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.approval p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.answer {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  margin: 0;
+  color: var(--color-danger, #f87171);
+}
+
+.form {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.form input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--color-border, #2a2c38);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface, #14151b);
+  color: var(--color-text, #e8e9ee);
+  font: inherit;
+}
+
+.form button,
+.approval button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-4, 16px);
+  border: 1px solid var(--color-border, #2a2c38);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-accent, #8088f8);
+  color: var(--color-on-accent, #0b0c10);
+  font: inherit;
+  cursor: pointer;
+}
+
+.form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.args {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--space-3, 12px);
+  max-height: 200px;
+  overflow: auto;
+  background: var(--color-bg, #0b0c10);
+  border-radius: var(--radius-sm, 4px);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
