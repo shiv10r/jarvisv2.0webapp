@@ -1,0 +1,38 @@
+.panel {
+  background: var(--bg-raised);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  padding: var(--space-3);
+}
+
+.scroll {
+  height: calc(var(--space-8) * 4);
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.scroll:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.line {
+  margin: 0;
+}
+
+.stdout {
+  color: var(--fg);
+}
+
+.stderr {
+  color: var(--blocked);
+}
+
+.system {
+  color: var(--fg-muted);
+}

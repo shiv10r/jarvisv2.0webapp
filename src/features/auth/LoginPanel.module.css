@@ -1,0 +1,54 @@
+.link {
+  min-height: 44px;
+  padding: 0 var(--space-3, 12px);
+  background: transparent;
+  border: 1px solid var(--color-border, #2a2c38);
+  border-radius: var(--radius-md, 8px);
+  color: var(--color-text-muted, #9a9cab);
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  align-items: end;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--color-border, #2a2c38);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface, #14151b);
+}
+
+.panel label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  flex: 1 1 220px;
+}
+
+.panel input {
+  min-height: 44px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--color-border, #2a2c38);
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--color-text, #e8e9ee);
+  font: inherit;
+}
+
+.panel button {
+  min-height: 44px;
+  padding: 0 var(--space-4, 16px);
+  border: 1px solid var(--color-border, #2a2c38);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-accent, #8088f8);
+  color: var(--color-on-accent, #0b0c10);
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel small {
+  flex: 1 1 100%;
+  color: var(--color-text-muted, #9a9cab);
+}
