@@ -111,3 +111,16 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.args {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--space-3, 12px);
+  max-height: 200px;
+  overflow: auto;
+  background: var(--color-bg, #0b0c10);
+  border-radius: var(--radius-sm, 4px);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

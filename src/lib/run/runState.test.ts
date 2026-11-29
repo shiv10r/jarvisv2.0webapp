@@ -58,6 +58,12 @@ describe('reduceRun', () => {
     expect(done.approval).toBeNull()
   })
 
+  it('the approval keeps the tool arguments so the person can see what they approve', () => {
+    const s = play([ev(1, 'approval.requested', { approvalId: 'a', nonce: 'n', title: 't', spoken: 's', preview: { tool: 'fs.write', args: '{"path":"a.txt","content":"hi"}' } })])
+    expect(s.approval?.tool).toBe('fs.write')
+    expect(s.approval?.args).toContain('a.txt')
+  })
+
   it('an approval.resolved for a different approval does not clear the pending one', () => {
     const s = play([ev(1, 'approval.requested', { approvalId: 'apr_1', nonce: 'n', title: 't', spoken: 's' }), ev(2, 'approval.resolved', { approvalId: 'apr_OTHER', status: 'denied' })])
     expect(s.approval?.approvalId).toBe('apr_1')

@@ -60,6 +60,18 @@ describe('RunView', () => {
     t.unmount()
   })
 
+  it('the approval card shows the path and content being approved, as plain text', async () => {
+    const t = setup()
+    await t.send('write')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    t.emit(ev(2, 'approval.requested', { approvalId: 'a', nonce: 'n', title: 'Allow fs.write?', spoken: 's', preview: { tool: 'fs.write', args: '{"path":"notes.txt","content":"<img src=x onerror=alert(1)>"}' } }))
+    const shown = t.q('[data-role="approval-args"]')
+    expect(shown?.textContent).toContain('notes.txt')
+    expect(shown?.textContent).toContain('<img src=x')
+    expect(t.q('[data-role="approval"] img')).toBeNull()
+    t.unmount()
+  })
+
   it('deny sends deny, and Stop is only offered while running', async () => {
     const t = setup()
     expect(t.q('[data-role="stop"]')).toBeNull()
