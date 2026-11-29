@@ -1,9 +1,21 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-// Dev server on 5173 (the mock API allows only this origin). Tests run in jsdom.
+// Dev server on 5173 (the API allows only this origin by default). Tests run in jsdom.
+// Two test styles live in this repo and must not share a runner:
+//   vitest      : React components and the browser-facing code (listed below);
+//   node --test : the small pure helpers (see "test:node" in package.json), which import node:test.
 export default defineConfig({
   plugins: [react()],
   server: { port: 5173, strictPort: true },
-  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+  test: {
+    environment: 'jsdom',
+    include: [
+      'src/features/**/*.test.{ts,tsx}',
+      'src/lib/auth/**/*.test.ts',
+      'src/lib/run/**/*.test.ts',
+      'src/lib/pwa/**/*.test.ts',
+      'src/lib/api/client.test.ts',
+    ],
+  },
 })
