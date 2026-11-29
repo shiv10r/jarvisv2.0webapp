@@ -24,6 +24,13 @@ const ERRORS: Record<string, string> = {
 type Action = { kind: 'reset' } | { kind: 'event'; event: RunEvent }
 const reducer = (s: RunState, a: Action): RunState => (a.kind === 'reset' ? initialRunState : reduceRun(s, a.event))
 
+// Shows exactly what the human is approving: the tool arguments, pretty-printed and cut at 600 characters. Plain text only.
+function prettyArgs(raw: string): string {
+  let text = raw
+  try { text = JSON.stringify(JSON.parse(raw), null, 2) } catch { /* show it as received */ }
+  return text.length > 600 ? text.slice(0, 600) + '\n... (cut)' : text
+}
+
 const ORB: Record<string, string> = { idle: 'Ready', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking', needs_confirm: 'Waiting for you' }
 
 export function RunView({ baseUrl, createRun, connect, speak, listen }: RunViewProps) {
@@ -78,6 +85,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen }: RunViewP
       {state.approval && (
         <div className={styles.approval} data-role="approval" role="alertdialog" aria-label="Approval needed">
           <p>{state.approval.title}</p>
+          {state.approval.args && <pre data-role="approval-args" className={styles.args}>{prettyArgs(state.approval.args)}</pre>}
           <button type="button" data-role="approve" onClick={() => void hub.current?.decide(runId.current!, state.approval!.approvalId, state.approval!.nonce, 'approve')}>Approve</button>
           <button type="button" data-role="deny" onClick={() => void hub.current?.decide(runId.current!, state.approval!.approvalId, state.approval!.nonce, 'deny')}>Deny</button>
         </div>
