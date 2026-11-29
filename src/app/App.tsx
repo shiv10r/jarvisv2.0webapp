@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { LoginPanel } from '../features/auth/LoginPanel'
 import { getToken, setToken } from '../lib/auth/session'
 import { RunView } from '../features/run/RunView'
+import { WakeBanner } from '../features/run/WakeBanner'
 import { ModePills } from '../features/shell/ModePills'
 import { useTheme } from '../features/shell/useTheme'
 import { createRun } from '../lib/api/client'
@@ -26,6 +27,7 @@ export function App() {
           {theme.resolved === 'dark' ? 'Light' : 'Dark'}
         </button>
       </header>
+      <WakeBanner baseUrl={API_URL} />
       <ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />
       <RunView baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : undefined} />
     </main>
