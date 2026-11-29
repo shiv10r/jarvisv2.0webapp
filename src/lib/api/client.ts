@@ -1,3 +1,5 @@
+import { authHeaders } from '../auth/session'
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
@@ -8,7 +10,7 @@ export async function createRun(baseUrl: string, text: string, fetchImpl: typeof
   try {
     res = await fetchImpl(`${baseUrl}/api/v1/runs`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      headers: { 'content-type': 'application/json', 'Idempotency-Key': crypto.randomUUID(), ...authHeaders() },
       body: JSON.stringify({ mode: 'ask', input: { kind: 'text', text } }),
     })
   } catch {

@@ -1,5 +1,6 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import type { RunEvent } from '../run/runState'
+import { authHeaders, getToken } from '../auth/session'
 
 export type Hub = {
   joinRun(runId: string): Promise<void>
@@ -10,11 +11,11 @@ export type Hub = {
 export type ConnectHub = (baseUrl: string, onEvent: (e: RunEvent) => void, onClose?: () => void) => Promise<Hub>
 
 const post = (baseUrl: string, path: string, body: unknown) =>
-  fetch(baseUrl + path, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify(body) })
+  fetch(baseUrl + path, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': crypto.randomUUID(), ...authHeaders() }, body: JSON.stringify(body) })
 
 /** The live connection to /hubs/agent (SignalR). Events arrive as { type, seq, data } and are handed to onEvent. */
 export const connectHub: ConnectHub = async (baseUrl, onEvent, onClose) => {
-  const conn = new HubConnectionBuilder().withUrl(`${baseUrl}/hubs/agent`).withAutomaticReconnect().configureLogging(LogLevel.Warning).build()
+  const conn = new HubConnectionBuilder().withUrl(`${baseUrl}/hubs/agent`, { accessTokenFactory: () => getToken() }).withAutomaticReconnect().configureLogging(LogLevel.Warning).build()
   conn.on('event', (env: { type: string; seq: number; data: Record<string, unknown> }) => onEvent({ type: env.type, seq: env.seq, data: env.data }))
   conn.onclose(() => onClose?.())
   await conn.start()
