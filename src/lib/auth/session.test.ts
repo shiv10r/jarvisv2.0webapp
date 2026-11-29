@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { authHeaders, getDeviceId, getToken, setToken } from './session'
+import { authHeaders, getDeviceId, getDeviceSecret, getToken, setDeviceSecret, setToken } from './session'
 
 describe('session', () => {
   beforeEach(() => localStorage.clear())
@@ -23,6 +23,15 @@ describe('session', () => {
     expect(h.Authorization).toBe('Bearer abc')
     expect(h['X-Device-Id']).toBeTruthy()
     expect(Object.keys(h).some((k) => /trust|kind/i.test(k))).toBe(false)
+  })
+
+  it('sends the device secret only when one is stored, and clears it', () => {
+    expect(authHeaders('t')['X-Device-Secret']).toBeUndefined()
+    setDeviceSecret('  s3cret ')
+    expect(getDeviceSecret()).toBe('s3cret')
+    expect(authHeaders('t')['X-Device-Secret']).toBe('s3cret')
+    setDeviceSecret('')
+    expect(authHeaders('t')['X-Device-Secret']).toBeUndefined()
   })
 
   it('no token means no Authorization header', () => {
