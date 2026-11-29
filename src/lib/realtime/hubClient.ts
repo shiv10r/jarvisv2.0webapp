@@ -9,6 +9,9 @@ export type Hub = {
 }
 export type ConnectHub = (baseUrl: string, onEvent: (e: RunEvent) => void, onClose?: () => void) => Promise<Hub>
 
+const post = (baseUrl: string, path: string, body: unknown) =>
+  fetch(baseUrl + path, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify(body) })
+
 /** The live connection to /hubs/agent (SignalR). Events arrive as { type, seq, data } and are handed to onEvent. */
 export const connectHub: ConnectHub = async (baseUrl, onEvent, onClose) => {
   const conn = new HubConnectionBuilder().withUrl(`${baseUrl}/hubs/agent`).withAutomaticReconnect().configureLogging(LogLevel.Warning).build()
@@ -17,8 +20,12 @@ export const connectHub: ConnectHub = async (baseUrl, onEvent, onClose) => {
   await conn.start()
   return {
     joinRun: async (runId) => { await conn.invoke('JoinRun', runId, 0) },
-    decide: (runId, approvalId, nonce, decision) => conn.invoke<boolean>('Decide', runId, approvalId, nonce, decision),
-    stop: async (runId) => { await conn.invoke('Stop', runId, 'button') },
+    // Decisions and stop go through the secured REST routes (nonce, proof, caller and device checks), never through the hub.
+    decide: async (_runId, approvalId, nonce, decision) => {
+      const res = await post(baseUrl, `/api/v1/approvals/${encodeURIComponent(approvalId)}/decision`, { decision, nonce, proof: { method: 'tap' } })
+      return res.ok
+    },
+    stop: async (runId) => { await post(baseUrl, `/api/v1/runs/${encodeURIComponent(runId)}/stop`, { reason: 'button' }) },
     close: () => conn.stop(),
   }
 }
