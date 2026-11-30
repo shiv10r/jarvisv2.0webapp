@@ -69,7 +69,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
 
   async function start(prompt: string) {
     const t = prompt.trim()
-    if (!t || busy) return
+    if (!t || latest.current.busy) return // the latest value, not the one from the render that created this function
     setProblem(null); setBusy(true); setHeard(t); spokenFor.current = null
     try {
       await hub.current?.close(); hub.current = null
