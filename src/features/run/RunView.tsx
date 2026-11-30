@@ -22,6 +22,8 @@ export type RunViewProps = {
   listen?: () => Promise<string>
   /** Ends the current listening session when the person lets go of the talk button. */
   stopListening?: () => void
+  /** Told whenever an approval starts or stops waiting, so the app can point there from other pages. */
+  onNeedsOk?: (waiting: boolean) => void
 }
 
 const ERRORS: Record<string, string> = {
@@ -43,7 +45,7 @@ function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState
   return state.voice === 'speaking' ? 'speaking' : 'idle'
 }
 
-export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening }: RunViewProps) {
+export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk }: RunViewProps) {
   const [state, dispatch] = useReducer(reducer, initialRunState)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -58,6 +60,8 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     if (state.spoken && speak && spokenFor.current !== state.spoken && state.status === 'succeeded') { spokenFor.current = state.spoken; speak(state.spoken) }
   }, [state.spoken, state.status, speak])
   useEffect(() => () => { void hub.current?.close() }, [])
+  const waiting = !!state.approval
+  useEffect(() => { onNeedsOk?.(waiting); return () => onNeedsOk?.(false) }, [waiting, onNeedsOk])
   // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.
   const approvalRef = useRef<HTMLDivElement>(null)
   // Keyboard and screen-reader users are moved to the card too (the card itself, never the Approve button, so Approve is not the default).
