@@ -9,11 +9,15 @@ import { ModePills } from '../features/shell/ModePills'
 import { useTheme } from '../features/shell/useTheme'
 import { createRun } from '../lib/api/client'
 import { connectHub } from '../lib/realtime/hubClient'
-import { canListen, listen, speak, stopSpeaking } from '../lib/voice/browserSpeech'
+import { canListen, listen, speak, stopListening, stopSpeaking } from '../lib/voice/browserSpeech'
 import { canRecord, recordAndTranscribe } from '../lib/voice/recorder'
 import type { Mode } from '../features/shell/modeStore'
 
 const API_URL: string = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_API_URL ?? 'http://localhost:5080'
+
+// Talking: the browser's own recognition where it has one (hold, let go, it stops); otherwise record and upload (the next call stops it).
+const speechListen = canListen() ? listen : canRecord() ? () => recordAndTranscribe(API_URL) : undefined
+const speechStop = canListen() ? stopListening : canRecord() ? () => { void recordAndTranscribe(API_URL) } : undefined
 
 export function App() {
   const theme = useTheme()
@@ -24,12 +28,24 @@ export function App() {
   const newChat = () => { resetConversation(); stopSpeaking(); setChat((n) => n + 1) } // a new key remounts the run screen, clearing it
   return (
     <main>
-      <AppHeader resolvedTheme={theme.resolved} onToggleTheme={() => theme.setChoice(theme.resolved === 'dark' ? 'light' : 'dark')} onNewChat={newChat}>
+      <AppHeader
+        resolvedTheme={theme.resolved}
+        onToggleTheme={() => theme.setChoice(theme.resolved === 'dark' ? 'light' : 'dark')}
+        onNewChat={newChat}
+        nav={<ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />}
+      >
         <LoginPanel token={token} onChange={changeToken} />
       </AppHeader>
       <WakeBanner baseUrl={API_URL} />
-      <ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />
-      <RunView key={chat} baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : canRecord() ? () => recordAndTranscribe(API_URL) : undefined} />
+      <RunView
+        key={chat}
+        baseUrl={API_URL}
+        createRun={createRun}
+        connect={connectHub}
+        speak={speak}
+        listen={speechListen}
+        stopListening={speechStop}
+      />
     </main>
   )
 }

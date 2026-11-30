@@ -29,6 +29,13 @@ type Recognition = { lang: string; interimResults: boolean; onresult: ((e: { res
 export const canListen = (): boolean =>
   typeof window !== 'undefined' && !!((window as unknown as Record<string, unknown>).SpeechRecognition || (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
 
+let activeRecognition: Recognition | null = null
+
+/** Ends the current listening session (the person let go of the talk button). The pending listen() then resolves with what was heard. */
+export function stopListening(): void {
+  try { (activeRecognition as unknown as { stop(): void } | null)?.stop() } catch { /* already stopped */ }
+}
+
 /** Push-to-talk: starts on the tap, resolves with the transcript (or '' on silence or error). The microphone only ever starts from a user tap. */
 export function listen(): Promise<string> {
   stopSpeaking() // speaking interrupts spoken replies: the user talking always wins
@@ -41,8 +48,9 @@ export function listen(): Promise<string> {
     r.lang = navigator.language || 'en-US'
     r.interimResults = false
     r.onresult = (e) => { text = e.results[0]?.[0]?.transcript ?? '' }
-    r.onerror = () => resolve('')
-    r.onend = () => resolve(text)
+    r.onerror = () => { activeRecognition = null; resolve('') }
+    r.onend = () => { activeRecognition = null; resolve(text) }
+    activeRecognition = r
     r.start()
   })
 }

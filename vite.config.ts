@@ -12,6 +12,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: [
       'src/features/**/*.test.{ts,tsx}',
+      'src/design/**/*.test.{ts,tsx}',
       'src/lib/auth/**/*.test.ts',
       'src/lib/run/**/*.test.ts',
       'src/lib/pwa/**/*.test.ts',

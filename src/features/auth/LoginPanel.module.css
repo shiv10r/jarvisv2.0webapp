@@ -2,10 +2,11 @@
   min-height: 44px;
   padding: 0 var(--space-3, 12px);
   background: transparent;
-  border: 1px solid var(--line, #2a2c38);
+  border: 0;
   border-radius: var(--radius-md, 8px);
   color: var(--fg-muted, #9a9cab);
   font: inherit;
+  font-size: var(--text-sm, 14px);
   cursor: pointer;
 }
 
