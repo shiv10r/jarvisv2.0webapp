@@ -1,153 +1,100 @@
-.run {
+/* Phone first: one column (orb, caption, answer, timeline, approval) with the talk bar pinned at the bottom.
+   From tablet width the orb and answer sit on the left and the timeline and approval card on the right, as in the design preview. */
+.screen {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4, 16px);
-  padding: var(--space-4, 16px);
-  max-width: 720px;
-  margin: 0 auto;
+  gap: var(--space-5);
+  min-height: calc(100dvh - 120px);
+  padding-top: var(--space-4);
 }
 
-.orb {
-  align-self: center;
-  min-width: 120px;
-  padding: var(--space-3, 12px) var(--space-5, 20px);
-  border-radius: var(--radius-pill, 999px);
-  border: 1px solid var(--line, #2a2c38);
-  color: var(--fg-muted, #9a9cab);
-  text-align: center;
-}
-
-.orb[data-state='thinking'],
-.orb[data-state='speaking'] {
-  border-color: var(--accent, #8088f8);
-  color: var(--fg, #e8e9ee);
-}
-
-.orb[data-state='listening'] {
-  border-color: var(--listening, #f472b6);
-}
-
-.orb[data-state='needs_confirm'] {
-  border-color: var(--confirm, #ffb800);
-  color: var(--confirm, #ffb800);
-}
-
-.tools {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.stage {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2, 8px);
-}
-
-.tools li {
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  border-left: 3px solid var(--line, #2a2c38);
-  background: var(--surface, #14151b);
-  border-radius: var(--radius-sm, 4px);
-}
-
-.tools li[data-phase='done'] { border-left-color: var(--ok, #34d399); }
-.tools li[data-phase='failed'],
-.tools li[data-phase='denied'] { border-left-color: var(--blocked, #f87171); }
-
-.approval {
-  padding: var(--space-4, 16px);
-  border: 1px solid var(--confirm, #ffb800);
-  border-radius: var(--radius-md, 8px);
-  background: var(--surface, #14151b);
-  display: flex;
-  gap: var(--space-3, 12px);
   align-items: center;
-  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
 }
 
-.approval p {
-  flex: 1 1 100%;
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+}
+
+/* When the card is scrolled into view it stops above the sticky talk bar instead of under it. */
+.approval {
+  scroll-margin-bottom: 180px;
+}
+
+.heard {
   margin: 0;
+  max-width: 22ch;
+  text-align: center;
+  font-size: var(--text-caption);
+  line-height: 30px;
+  color: var(--fg);
 }
 
 .answer {
+  width: 100%;
+  max-width: 640px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
+.answer p { margin: 0 0 var(--space-3); }
+
 .problem {
-  margin: 0;
-  color: var(--blocked, #f87171);
-}
-
-.form {
+  width: 100%;
+  max-width: 640px;
   display: flex;
-  flex-wrap: wrap; /* on a phone the buttons drop under the input instead of running off the screen */
-  gap: var(--space-2, 8px);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--blocked-soft);
+  border: 1px solid var(--blocked);
+  border-radius: var(--radius-lg);
+  color: var(--fg);
 }
 
-.form input {
-  flex: 1 1 12rem;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 var(--space-3, 12px);
-  border: 1px solid var(--line, #2a2c38);
-  border-radius: var(--radius-md, 8px);
-  background: var(--surface, #14151b);
-  color: var(--fg, #e8e9ee);
-  font: inherit;
-}
+.problem p { margin: 0; }
 
-.form button,
-.approval button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 var(--space-4, 16px);
-  border: 1px solid var(--line, #2a2c38);
-  border-radius: var(--radius-md, 8px);
-  background: var(--accent, #8088f8);
-  color: var(--accent-ink, #0b0c10);
+.problem button {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: 1px solid var(--blocked);
+  border-radius: var(--radius-md);
+  color: var(--fg);
   font: inherit;
   cursor: pointer;
 }
 
-.form button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.problem button:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
-.args {
-  flex: 1 1 100%;
-  margin: 0;
-  padding: var(--space-3, 12px);
-  max-height: 200px;
-  overflow: auto;
-  background: var(--bg, #0b0c10);
-  border-radius: var(--radius-sm, 4px);
-  font-size: 0.85rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+/* The talk bar is the last child and sticks to the bottom; the screen grows so it stays down. */
+.screen > :last-child { margin-top: auto; }
 
-/* Wide screens (tablet landscape, laptop): the answer on the left, the steps and the approval on the right. */
-@media (min-width: 1024px) {
-  .run {
-    max-width: 1120px;
+@media (min-width: 768px) {
+  .screen {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     grid-template-areas:
-      "orb orb"
-      "answer tools"
-      "answer approval"
-      "problem problem"
-      "form form";
+      "stage side"
+      "bar bar";
     align-items: start;
-    column-gap: var(--space-5, 20px);
-    row-gap: var(--space-4, 16px);
+    column-gap: var(--space-6);
+    max-width: 1120px;
+    margin: 0 auto;
   }
 
-  .orb { grid-area: orb; justify-self: center; }
-  .answer { grid-area: answer; }
-  .tools { grid-area: tools; }
-  .approval { grid-area: approval; position: sticky; top: var(--space-4, 16px); }
-  .problem { grid-area: problem; }
-  .form { grid-area: form; }
+  .stage { grid-area: stage; position: sticky; top: var(--space-4); }
+  .side { grid-area: side; }
+  .screen > :last-child { grid-area: bar; margin-top: var(--space-4); }
 }

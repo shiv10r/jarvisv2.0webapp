@@ -1,10 +1,10 @@
 // Speech through the browser's own engines: no key, no package. Both degrade quietly where the browser has no support.
-import { createSpeechQueue } from './speechQueue.ts'
+import { createSpeechQueue, type SpeechEngine } from './speechQueue.ts'
 
 const hasSpeech = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window
 
-// A reply is spoken a sentence at a time through this queue, so Stop and the mic can cut it off immediately.
-const queue = createSpeechQueue({
+/** The browser's own voice: always there as a fallback, no key needed. */
+export const browserEngine: SpeechEngine = {
   speak(text, onEnd) {
     if (!hasSpeech()) { onEnd(); return }
     const u = new SpeechSynthesisUtterance(text)
@@ -13,10 +13,26 @@ const queue = createSpeechQueue({
     window.speechSynthesis.speak(u)
   },
   cancel() { if (hasSpeech()) window.speechSynthesis.cancel() },
+}
+
+// The voice in use. The app can swap in the server voice (setSpeechEngine); the browser voice is the default.
+let current: SpeechEngine = browserEngine
+
+// A reply is spoken a sentence at a time through this queue, so Stop and the mic can cut it off immediately.
+const queue = createSpeechQueue({
+  speak: (text, onEnd) => current.speak(text, onEnd),
+  cancel: () => current.cancel(),
+  preload: (text) => current.preload?.(text),
 })
 
+/** Uses another voice from now on (null goes back to the browser voice). Anything being said is stopped first. */
+export function setSpeechEngine(engine: SpeechEngine | null): void {
+  queue.stop()
+  current = engine ?? browserEngine
+}
+
 export function speak(text: string): void {
-  if (!hasSpeech() || !text) return
+  if (!text) return
   queue.say(text)
 }
 
@@ -28,6 +44,13 @@ type Recognition = { lang: string; interimResults: boolean; onresult: ((e: { res
 
 export const canListen = (): boolean =>
   typeof window !== 'undefined' && !!((window as unknown as Record<string, unknown>).SpeechRecognition || (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
+
+let activeRecognition: Recognition | null = null
+
+/** Ends the current listening session (the person let go of the talk button). The pending listen() then resolves with what was heard. */
+export function stopListening(): void {
+  try { (activeRecognition as unknown as { stop(): void } | null)?.stop() } catch { /* already stopped */ }
+}
 
 /** Push-to-talk: starts on the tap, resolves with the transcript (or '' on silence or error). The microphone only ever starts from a user tap. */
 export function listen(): Promise<string> {
@@ -41,8 +64,10 @@ export function listen(): Promise<string> {
     r.lang = navigator.language || 'en-US'
     r.interimResults = false
     r.onresult = (e) => { text = e.results[0]?.[0]?.transcript ?? '' }
-    r.onerror = () => resolve('')
-    r.onend = () => resolve(text)
+    // A stale session ending must not clear a newer one.
+    r.onerror = () => { if (activeRecognition === r) activeRecognition = null; resolve('') }
+    r.onend = () => { if (activeRecognition === r) activeRecognition = null; resolve(text) }
+    activeRecognition = r
     r.start()
   })
 }

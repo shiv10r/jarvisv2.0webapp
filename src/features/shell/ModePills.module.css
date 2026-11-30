@@ -1,26 +1,29 @@
 .pills {
   display: flex;
-  gap: var(--space-2, 8px);
+  gap: var(--space-1, 4px);
   overflow-x: auto;
-  padding: var(--space-2, 8px) var(--space-4, 16px);
+  padding: 0;
+  scrollbar-width: none;
 }
 
 .pill {
+  flex: none;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 var(--space-4, 16px);
-  border: 1px solid var(--line, #2a2c38);
-  border-radius: var(--radius-pill, 999px);
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 10px);
   background: transparent;
   color: var(--fg-muted, #9a9cab);
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
 }
 
+/* The selected mode is a soft accent highlight, not a loud fill: modes are not colour-coded (design system). */
 .pill[aria-pressed='true'] {
-  background: var(--accent, #8088f8);
-  border-color: var(--accent, #8088f8);
-  color: var(--accent-ink, #0b0c10);
+  background: var(--accent-soft, rgba(128, 136, 248, 0.14));
+  color: var(--accent, #8088f8);
 }
 
 .pill:disabled {

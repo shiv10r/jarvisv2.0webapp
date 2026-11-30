@@ -4,6 +4,8 @@ import { splitSentences } from './sentences.ts'
 export type SpeechEngine = {
   speak(text: string, onEnd: () => void): void
   cancel(): void
+  /** Optional: the next sentence is about to be needed, so an engine that fetches audio can start now. */
+  preload?(text: string): void
 }
 
 export type SpeechQueue = {
@@ -31,6 +33,7 @@ export function createSpeechQueue(engine: SpeechEngine, onChange: (speaking: boo
     if (!sentence) { set(false); return }
     set(true)
     engine.speak(sentence, () => next(myRun))
+    if (pending[0]) engine.preload?.(pending[0])
   }
 
   return {

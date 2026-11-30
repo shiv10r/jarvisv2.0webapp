@@ -1,0 +1,94 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.orb {
+  --ring: var(--accent);
+  --glow: var(--accent-soft);
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--ring);
+  box-shadow: 0 0 0 10px var(--glow);
+  transition: border-color 200ms var(--ease-out, ease-out), box-shadow 200ms var(--ease-out, ease-out);
+}
+
+.orb[data-state='idle'] { --ring: var(--line-strong); animation: idle 3.2s ease-in-out infinite; }
+.orb[data-state='listening'] { --ring: var(--listening); --glow: var(--listening-soft); }
+.orb[data-state='needs_confirm'] { --ring: var(--confirm); --glow: var(--confirm-soft); }
+.orb[data-state='blocked'] { --ring: var(--blocked); --glow: var(--blocked-soft); }
+
+/* Thinking: a ring that turns. */
+.halo {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.orb[data-state='thinking'] .halo {
+  border-top-color: var(--accent);
+  animation: spin 1.1s linear infinite;
+}
+
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 64px;
+}
+
+.bar {
+  width: 6px;
+  height: var(--h, 24px);
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0.85;
+  transition: height 80ms linear;
+}
+
+.orb[data-state='listening'] .bar { background: var(--listening); opacity: 1; animation: wave 900ms ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
+.orb[data-state='speaking'] .bar { animation: wave 700ms ease-in-out infinite; animation-delay: calc(var(--i) * 60ms); opacity: 1; }
+.orb[data-state='thinking'] .bar { height: 14px; opacity: 0.35; }
+.orb[data-state='idle'] .bar { height: 14px; opacity: 0.35; }
+.orb[data-state='needs_confirm'] .bar { height: 14px; background: var(--confirm); opacity: 0.6; }
+.orb[data-state='blocked'] .bar { height: 14px; background: var(--blocked); opacity: 0.6; }
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.label[data-state='listening'] .dot { background: var(--listening); }
+.label[data-state='thinking'] .dot,
+.label[data-state='speaking'] .dot { background: var(--accent); }
+.label[data-state='needs_confirm'] .dot { background: var(--confirm); }
+.label[data-state='blocked'] .dot { background: var(--blocked); }
+
+@keyframes wave { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1.15); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes idle { 0%, 100% { box-shadow: 0 0 0 8px var(--accent-soft); } 50% { box-shadow: 0 0 0 14px var(--accent-soft); } }
+
+/* Reduced motion: no animation anywhere; the state shows as a static ring and static bars. Same specificity as the state rules above, and later, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  .orb[data-state] { animation: none; transition: none; }
+  .orb[data-state] .bar { animation: none; transition: none; }
+  .orb[data-state] .halo { animation: none; }
+  .orb[data-state='thinking'] .halo { border-color: var(--accent); }
+}
