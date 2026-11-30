@@ -18,6 +18,7 @@
     "remark-gfm": "latest"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@vitejs/plugin-react": "latest",
     "jsdom": "latest",
     "typescript": "~5.9.0",
