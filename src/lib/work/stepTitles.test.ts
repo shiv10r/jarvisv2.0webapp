@@ -33,3 +33,22 @@ test('the approval sentence is first person and names the file for a write', () 
   assert.match(approvalSentence('mcp.a.b', '{}'), /outside server/)
   assert.match(approvalSentence(undefined, undefined), /changes something/)
 })
+
+test('an inherited property name is never taken for a tool title', () => {
+  for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) assert.equal(stepTitle(name), 'Working on it')
+})
+
+test('hidden and direction-changing characters are removed from the path and the new lines', () => {
+  const args = JSON.stringify({ path: 'a‮txt.exe', content: 'ok​\u0007line' })
+  const lines = previewLines('fs.write', args)
+  assert.equal(lines[0].text, 'atxt.exe')
+  assert.equal(lines[1].text, 'okline')
+  assert.equal(approvalSentence('fs.write', args), 'I would like to write the file atxt.exe.')
+})
+
+test('a huge write is cut before it is split, long lines are cut, and the preview says how much is hidden', () => {
+  const big = 'x'.repeat(2_000_000)
+  const lines = previewLines('fs.write', JSON.stringify({ path: 'a.txt', content: big }))
+  assert.ok(lines.length <= 41 && lines.every((l) => l.text.length <= 260))
+  assert.ok(lines.some((l) => l.text.includes('2000000 in all')))
+})

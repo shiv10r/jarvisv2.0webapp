@@ -37,7 +37,12 @@ export function TalkBar({ talking, canTalk, running, busy, onTalkStart, onTalkEn
     if (endedOnPress.current) { endedOnPress.current = false; return }
     if (talking && Date.now() - pressedAt.current >= HOLD_MS) onTalkEnd() // a long press ends on release
   }
-  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => { e.preventDefault(); press() }
+  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 || e.isPrimary === false) return // a right-click or a second finger never starts the microphone
+    e.preventDefault()
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* not supported: release still fires on the button */ }
+    press()
+  }
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); press() } }
   const onKeyUp = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ') { e.preventDefault(); release() } }
 
@@ -69,7 +74,7 @@ export function TalkBar({ talking, canTalk, running, busy, onTalkStart, onTalkEn
           onPointerCancel={release}
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
-          onClick={(e) => { if (e.detail === 0 && !talking) press() }} // keyboard Enter on the button (no pointer): toggles
+          onClick={(e) => { if (e.detail === 0) press() }} // keyboard Enter on the button (no pointer): toggles, so it ends listening too
         >
           {talking ? 'Listening... tap to send' : 'Hold to talk'}
         </button>

@@ -15,7 +15,7 @@ export type ApprovalCardProps = {
 export function ApprovalCard({ approval, onApprove, onDeny }: ApprovalCardProps) {
   const lines = previewLines(approval.tool, approval.args)
   return (
-    <section className={styles.card} data-role="approval" role="alertdialog" aria-label="Approval needed">
+    <section className={styles.card} data-role="approval" role="group" tabIndex={-1} aria-label="Approval needed">
       <p className={styles.eyebrow}>Needs your OK</p>
       <p className={styles.sentence}>{approvalSentence(approval.tool, approval.args)}</p>
       {lines.length > 0 && (

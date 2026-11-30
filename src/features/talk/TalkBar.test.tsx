@@ -90,4 +90,19 @@ describe('TalkBar', () => {
     expect(running.props.onStop).toHaveBeenCalledTimes(1)
     running.unmount()
   })
+
+  it('a right-click never starts the microphone', () => {
+    const t = mount()
+    t.fire(t.mic(), 'pointerdown', { button: 2 })
+    expect(t.props.onTalkStart).not.toHaveBeenCalled()
+  })
+
+  it('Enter on the focused button toggles: it starts listening and, while listening, ends it', () => {
+    const t = mount()
+    t.fire(t.mic(), 'click', { detail: 0 })
+    expect(t.props.onTalkStart).toHaveBeenCalledTimes(1)
+    t.render({ ...t.props, talking: true })
+    t.fire(t.mic(), 'click', { detail: 0 })
+    expect(t.props.onTalkEnd).toHaveBeenCalledTimes(1)
+  })
 })

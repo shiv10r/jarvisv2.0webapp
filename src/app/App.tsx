@@ -9,11 +9,17 @@ import { ModePills } from '../features/shell/ModePills'
 import { useTheme } from '../features/shell/useTheme'
 import { createRun } from '../lib/api/client'
 import { connectHub } from '../lib/realtime/hubClient'
-import { canListen, listen, speak, stopListening, stopSpeaking } from '../lib/voice/browserSpeech'
+import { authHeaders } from '../lib/auth/session'
+import { createAudioPlayer } from '../lib/voice/audioPlayer'
+import { browserEngine, canListen, listen, setSpeechEngine, speak, stopListening, stopSpeaking } from '../lib/voice/browserSpeech'
+import { createServerSpeechEngine } from '../lib/voice/serverSpeech'
 import { canRecord, recordAndTranscribe } from '../lib/voice/recorder'
 import type { Mode } from '../features/shell/modeStore'
 
 const API_URL: string = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_API_URL ?? 'http://localhost:5080'
+
+// Replies are spoken by the server's natural voice (Groq or ElevenLabs) when it has one; the browser's own voice speaks otherwise.
+if (typeof Audio !== 'undefined') setSpeechEngine(createServerSpeechEngine({ baseUrl: API_URL, player: createAudioPlayer(), fallback: browserEngine, headers: () => authHeaders() }))
 
 // Talking: the browser's own recognition where it has one (hold, let go, it stops); otherwise record and upload (the next call stops it).
 const speechListen = canListen() ? listen : canRecord() ? () => recordAndTranscribe(API_URL) : undefined

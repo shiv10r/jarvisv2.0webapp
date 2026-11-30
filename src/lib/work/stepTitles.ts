@@ -10,7 +10,7 @@ const TITLES: Record<string, string> = {
 
 /** "Listing the files" for fs.list; a calm generic title for tools without one; outside tools are labelled as outside. */
 export function stepTitle(tool: string): string {
-  if (TITLES[tool]) return TITLES[tool]
+  if (Object.hasOwn(TITLES, tool)) return TITLES[tool] // never an inherited name such as "constructor"
   if (tool.startsWith('mcp.')) return `Using an outside tool (${tool.split('.').slice(1, 2).join('')})`
   return 'Working on it'
 }
@@ -27,9 +27,24 @@ export function previewLines(tool: string | undefined, args: string | undefined)
   try { parsed = JSON.parse(args) } catch { return clip([{ kind: 'plain', text: args }]) }
   const o = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
   if (tool === 'fs.write' && typeof o.path === 'string' && typeof o.content === 'string') {
-    return clip([{ kind: 'path', text: o.path }, ...o.content.split('\n').map((t): PreviewLine => ({ kind: 'add', text: t }))])
+    const content = o.content.length > MAX_CHARS ? o.content.slice(0, MAX_CHARS) : o.content // never split a huge payload
+    const lines: PreviewLine[] = [{ kind: 'path', text: plainText(o.path) }, ...content.split('\n').map((t): PreviewLine => ({ kind: 'add', text: plainText(t) }))]
+    if (content.length < o.content.length) lines.push({ kind: 'plain', text: `... ${o.content.length - content.length} more characters (${o.content.length} in all)` })
+    return clip(lines)
   }
-  return clip(JSON.stringify(parsed, null, 2).split('\n').map((t): PreviewLine => ({ kind: 'plain', text: t })))
+  const json = JSON.stringify(parsed, null, 2) ?? ''
+  return clip((json.length > MAX_CHARS ? json.slice(0, MAX_CHARS) : json).split('\n').map((t): PreviewLine => ({ kind: 'plain', text: plainText(t) })))
+}
+
+const MAX_CHARS = 4000
+const MAX_LINE = 200
+
+/** Control characters and the invisible direction-changing characters can make a path or line look like something it is not; they are removed, and one line is cut at 200 characters. */
+// eslint-disable-next-line no-control-regex
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g
+const plainText = (s: string): string => {
+  const t = s.replace(/\r/g, '').replace(HIDDEN, '')
+  return t.length > MAX_LINE ? `${t.slice(0, MAX_LINE)}...` : t
 }
 
 function clip(lines: PreviewLine[]): PreviewLine[] {
@@ -41,7 +56,8 @@ export function approvalSentence(tool: string | undefined, args: string | undefi
   if (tool === 'fs.write') {
     try {
       const path = (JSON.parse(args ?? '{}') as { path?: unknown }).path
-      if (typeof path === 'string' && path.length > 0 && path.length < 120) return `I would like to write the file ${path}.`
+      const shown = typeof path === 'string' ? plainText(path) : ''
+      if (shown.length > 0 && shown.length < 120 && !shown.includes('\n')) return `I would like to write the file ${shown}.`
     } catch { /* fall through */ }
     return 'I would like to write a file.'
   }

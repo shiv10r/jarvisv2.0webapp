@@ -23,7 +23,7 @@ describe('ApprovalCard', () => {
     const t = mount(write)
     expect(t.el.textContent).toContain('Needs your OK')
     expect(t.el.textContent).toContain('I would like to write the file notes.txt.')
-    expect(t.el.querySelector('[role="alertdialog"]')).not.toBeNull()
+    expect(t.el.querySelector('[role="group"][aria-label="Approval needed"]')).not.toBeNull()
     t.unmount()
   })
 

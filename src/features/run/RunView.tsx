@@ -47,6 +47,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   const [busy, setBusy] = useState(false)
   const [talking, setTalking] = useState(false)
   const [heard, setHeard] = useState('')
+  const running = state.status === 'running' || state.status === 'queued'
   const hub = useRef<Hub | null>(null)
   const runId = useRef<string | null>(null)
   const spokenFor = useRef<string | null>(null)
@@ -57,7 +58,13 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   useEffect(() => () => { void hub.current?.close() }, [])
   // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.
   const approvalRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (state.approval) approvalRef.current?.scrollIntoView?.({ block: 'center' }) }, [state.approval])
+  // Keyboard and screen-reader users are moved to the card too (the card itself, never the Approve button, so Approve is not the default).
+  useEffect(() => {
+    if (!state.approval) return
+    const card = approvalRef.current
+    card?.scrollIntoView?.({ block: 'center' })
+    card?.querySelector<HTMLElement>('[data-role="approval"]')?.focus({ preventScroll: true })
+  }, [state.approval])
 
   async function start(prompt: string) {
     const t = prompt.trim()
@@ -78,6 +85,8 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   // Hold to talk: pressing starts listening, letting go ends it and sends what was heard.
   function talkStart() {
     if (!listen || talking) return
+    // A spoken request must not start a second run on top of the first (the typed box is blocked the same way).
+    if (running || busy) { setProblem('I am still working on the last request. Press Stop first, then ask again.'); return }
     setTalking(true)
     void listen()
       .then((s) => { if (s) void start(s) })
@@ -85,7 +94,6 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       .finally(() => setTalking(false))
   }
 
-  const running = state.status === 'running' || state.status === 'queued'
   const decide = (verdict: 'approve' | 'deny') => { if (state.approval) void hub.current?.decide(runId.current!, state.approval.approvalId, state.approval.nonce, verdict) }
   const answer = state.final ?? (state.caption || null)
   const error = problem ?? (state.error ? (ERRORS[state.error] ?? 'Something went wrong.') : null)
@@ -95,7 +103,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   return (
     <section className={styles.screen} aria-label="Run">
       <div className={styles.stage}>
-        <VoiceOrb state={orbState(talking, state, denied || !!error)} label={running && !state.approval ? 'Thinking' : undefined} />
+        <VoiceOrb state={orbState(talking, state, denied || !!error)} />
         {heard && <p className={styles.heard} data-role="heard">“{heard}”</p>}
         {empty && <Suggestions onPick={(t) => void start(t)} disabled={busy} />}
         {answer && (

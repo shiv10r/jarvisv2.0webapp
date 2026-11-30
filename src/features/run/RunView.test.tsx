@@ -1,13 +1,13 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
-import { RunView } from './RunView'
+import { RunView, type RunViewProps } from './RunView'
 import type { RunEvent } from '../../lib/run/runState'
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // A fake server: records calls and lets the test push events as if they came over the live connection.
-function setup() {
+function setup(extra: Partial<RunViewProps> = {}) {
   let push: (e: RunEvent) => void = () => {}
   const hub = { joinRun: vi.fn(async () => {}), decide: vi.fn(async () => true), stop: vi.fn(async () => {}), close: vi.fn(async () => {}) }
   const connect = vi.fn(async (_url: string, onEvent: (e: RunEvent) => void) => { push = onEvent; return hub })
@@ -16,7 +16,7 @@ function setup() {
   const el = document.createElement('div')
   document.body.appendChild(el)
   const root = createRoot(el)
-  act(() => root.render(<RunView baseUrl="http://api" createRun={create} connect={connect} speak={speak} />))
+  act(() => root.render(<RunView baseUrl="http://api" createRun={create} connect={connect} speak={speak} {...extra} />))
   const q = (sel: string) => el.querySelector<HTMLElement>(sel)
   const send = async (text: string) => {
     const input = q('input[name="prompt"]') as HTMLInputElement
@@ -107,6 +107,39 @@ describe('RunView', () => {
     await t.send('x')
     t.emit(ev(1, 'reply.final', { markdown: '<img src=x onerror=alert(1)>', spoken: '' }))
     expect(t.q('[data-role="answer"] img')).toBeNull()
+    t.unmount()
+  })
+
+  it('a spoken request while a run is going is refused with a message and starts no second run', async () => {
+    const listen = vi.fn(async () => 'list the files')
+    const t = setup({ listen })
+    await t.send('first')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    await act(async () => { t.q('[data-role="mic"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+    expect(listen).not.toHaveBeenCalled()
+    expect(t.create).toHaveBeenCalledTimes(1)
+    expect(t.q('[data-role="problem"]')?.textContent).toContain('still working')
+    t.unmount()
+  })
+
+  it('a spoken request starts a run when nothing is running, and the orb says what it is doing', async () => {
+    const listen = vi.fn(async () => 'list the files')
+    const t = setup({ listen })
+    await act(async () => { t.q('[data-role="mic"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+    expect(t.create).toHaveBeenCalledWith('http://api', 'list the files')
+    expect(t.q('[data-role="heard"]')?.textContent).toContain('list the files')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    expect(t.el.querySelector('[role="status"]')?.textContent).not.toMatch(/listening|speaking/i)
+    t.unmount()
+  })
+
+  it('when approval is needed the card itself gets the focus, not the Approve button', async () => {
+    const t = setup()
+    await t.send('run it')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    t.emit(ev(2, 'approval.requested', { approvalId: 'apr_1', nonce: 'n1', title: 'Allow shell.run?', spoken: 'Allow it?' }))
+    expect(document.activeElement).toBe(t.q('[data-role="approval"]'))
+    expect(document.activeElement).not.toBe(t.q('[data-role="approve"]'))
     t.unmount()
   })
 })
