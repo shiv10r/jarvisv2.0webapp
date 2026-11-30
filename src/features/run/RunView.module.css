@@ -126,3 +126,28 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Wide screens (tablet landscape, laptop): the answer on the left, the steps and the approval on the right. */
+@media (min-width: 1024px) {
+  .run {
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-areas:
+      "orb orb"
+      "answer tools"
+      "answer approval"
+      "problem problem"
+      "form form";
+    align-items: start;
+    column-gap: var(--space-5, 20px);
+    row-gap: var(--space-4, 16px);
+  }
+
+  .orb { grid-area: orb; justify-self: center; }
+  .answer { grid-area: answer; }
+  .tools { grid-area: tools; }
+  .approval { grid-area: approval; position: sticky; top: var(--space-4, 16px); }
+  .problem { grid-area: problem; }
+  .form { grid-area: form; }
+}
