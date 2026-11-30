@@ -1,13 +1,12 @@
 // Screenshot gallery of the real app (no mocks): phones, tablet and laptop, dark and light, for three states.
 //   node scripts/gallery.mjs [outDir]     needs the web app on :5173 and the API on :5080
-// Browsers live in .cache/playwright (PLAYWRIGHT_BROWSERS_PATH). Output defaults to .cache/gallery (not committed).
+// Browsers come from PLAYWRIGHT_BROWSERS_PATH (or Playwright's own default). Output defaults to ./.gallery (not committed).
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'C:/Users/ADMIN/Codebase/jarvisv2.0/.cache/playwright'
 const url = process.env.WEB_URL ?? 'http://localhost:5173'
-const out = process.argv[2] ?? 'C:/Users/ADMIN/Codebase/jarvisv2.0/.cache/gallery'
+const out = process.argv[2] ?? join(process.cwd(), '.gallery')
 mkdirSync(out, { recursive: true })
 
 const SIZES = [

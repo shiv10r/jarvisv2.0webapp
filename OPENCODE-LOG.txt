@@ -1,0 +1,4 @@
+
+=== gate round 1: FAIL
+NO CHANGES MADE. If this is a blocker, it must be read by Claude.
+

@@ -1,0 +1,8 @@
+You are a builder on Jarvis 2.0. ONE small task in this folder.
+RULES: work only inside this folder; read nothing outside it (reads outside are auto-rejected and end your session). Commit on this branch only; never git push or merge. Never touch .claude/, AGENTS.md, CLAUDE.md, docs/contracts, docs/decisions, docs/orchestrator, any .env or key. No new packages. No file over 300 lines. Never weaken or delete an existing test. When the acceptance command passes, commit with a short message and STOP. If stuck, write the question in REPORT.md and STOP.
+
+TASK: Add one test to src/features/auth/LoginPanel.test.tsx: open the panel, type a value into the input with data-role="device-secret" and a token, submit the form, then expect localStorage.getItem("jarvis.devicesecret") to equal the typed value (trimmed) and onChange to have been called with the token. Clear localStorage before the test. Follow the helpers already in that file (mount, typeInto).
+You may change ONLY: src/features/auth/LoginPanel.test.tsx.
+
+Acceptance command (it prints PASS or FAIL per test): npx vitest run src/features/auth/LoginPanel.test.tsx
+The task is done when it exits 0 and no test that passed before now fails.
