@@ -34,3 +34,7 @@ test("days start at 24 hours", () => {
 test("future times are reported as future", () => {
   assert.equal(relativeTime(50_000, 10_000), "in the future");
 });
+
+test("90 days ago uses days, not weeks or months", () => {
+  assert.equal(relativeTime(90_000_000 - 90 * 86_400_000, 90_000_000), "90 d ago");
+});
