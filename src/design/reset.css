@@ -1,0 +1,15 @@
+/* Global reset: the only global rules besides the tokens. Components style themselves in their own CSS Modules. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+}
+
+button, input, textarea, select { font: inherit; color: inherit; }

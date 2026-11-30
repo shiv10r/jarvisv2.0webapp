@@ -9,18 +9,18 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 var(--space-4, 16px);
-  border: 1px solid var(--color-border, #2a2c38);
-  border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--line, #2a2c38);
+  border-radius: var(--radius-pill, 999px);
   background: transparent;
-  color: var(--color-text-muted, #9a9cab);
+  color: var(--fg-muted, #9a9cab);
   font: inherit;
   cursor: pointer;
 }
 
 .pill[aria-pressed='true'] {
-  background: var(--color-accent, #8088f8);
-  border-color: var(--color-accent, #8088f8);
-  color: var(--color-on-accent, #0b0c10);
+  background: var(--accent, #8088f8);
+  border-color: var(--accent, #8088f8);
+  color: var(--accent-ink, #0b0c10);
 }
 
 .pill:disabled {
@@ -29,6 +29,6 @@
 }
 
 .pill:focus-visible {
-  outline: 2px solid var(--color-focus, #8088f8);
+  outline: 2px solid var(--focus-ring, #8088f8);
   outline-offset: 2px;
 }
