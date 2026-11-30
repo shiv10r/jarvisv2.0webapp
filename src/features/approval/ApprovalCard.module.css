@@ -76,3 +76,10 @@
   outline: var(--focus-width, 2px) solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+.hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  color: var(--fg-muted);
+}

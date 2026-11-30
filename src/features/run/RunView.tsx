@@ -7,6 +7,7 @@ import { ApprovalCard } from '../approval/ApprovalCard'
 import { Timeline } from '../timeline/Timeline'
 import { TalkBar } from '../talk/TalkBar'
 import { Suggestions } from './Suggestions'
+import { parseVoiceCommand } from '../../lib/voice/commands'
 import { initialRunState, reduceRun, type RunEvent, type RunState } from '../../lib/run/runState'
 import { stepTitle } from '../../lib/work/stepTitles'
 import type { ConnectHub, Hub } from '../../lib/realtime/hubClient'
@@ -82,14 +83,32 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     } finally { setBusy(false) }
   }
 
+  // What the spoken words should do depends on the latest run state, which the promise below would otherwise see stale.
+  const latest = useRef({ state, busy, running })
+  latest.current = { state, busy, running }
+
+  /** "confirm", "cancel" and "stop" act on the run in progress. A spoken confirm only counts for approvals that allow voice (tap_voice). */
+  function handleSpoken(said: string) {
+    const cmd = parseVoiceCommand(said)
+    const { state: cur, busy: isBusy, running: isRunning } = latest.current
+    if (cmd === 'stop' && isRunning) { void hub.current?.stop(runId.current!); return }
+    if ((cmd === 'confirm' || cmd === 'cancel') && cur.approval) {
+      if (cmd === 'cancel') { void hub.current?.decide(runId.current!, cur.approval.approvalId, cur.approval.nonce, 'deny'); return }
+      if (cur.approval.kind === 'tap_voice') { void hub.current?.decide(runId.current!, cur.approval.approvalId, cur.approval.nonce, 'approve'); return }
+      setProblem('This one needs a tap on the card. I will not approve it by voice.')
+      return
+    }
+    // A spoken request must not start a second run on top of the first (the typed box is blocked the same way).
+    if (isRunning || isBusy) { setProblem('I am still working on the last request. Say stop or press Stop first, then ask again.'); return }
+    void start(said)
+  }
+
   // Hold to talk: pressing starts listening, letting go ends it and sends what was heard.
   function talkStart() {
     if (!listen || talking) return
-    // A spoken request must not start a second run on top of the first (the typed box is blocked the same way).
-    if (running || busy) { setProblem('I am still working on the last request. Press Stop first, then ask again.'); return }
     setTalking(true)
     void listen()
-      .then((s) => { if (s) void start(s) })
+      .then((s) => { if (s) handleSpoken(s) })
       .catch((e) => setProblem(e instanceof Error ? e.message : 'Could not hear that.'))
       .finally(() => setTalking(false))
   }
@@ -123,7 +142,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
         <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
         {state.approval && (
           <div ref={approvalRef} className={styles.approval}>
-            <ApprovalCard approval={state.approval} onApprove={() => decide('approve')} onDeny={() => decide('deny')} />
+            <ApprovalCard approval={state.approval} canSpeak={!!listen} onApprove={() => decide('approve')} onDeny={() => decide('deny')} />
           </div>
         )}
       </div>

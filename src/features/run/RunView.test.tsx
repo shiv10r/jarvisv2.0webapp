@@ -116,7 +116,7 @@ describe('RunView', () => {
     await t.send('first')
     t.emit(ev(1, 'run.status', { status: 'running' }))
     await act(async () => { t.q('[data-role="mic"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
-    expect(listen).not.toHaveBeenCalled()
+    expect(listen).toHaveBeenCalled() // it listens (a spoken stop, confirm or cancel still works) but a new request is refused
     expect(t.create).toHaveBeenCalledTimes(1)
     expect(t.q('[data-role="problem"]')?.textContent).toContain('still working')
     t.unmount()
@@ -141,5 +141,39 @@ describe('RunView', () => {
     expect(document.activeElement).toBe(t.q('[data-role="approval"]'))
     expect(document.activeElement).not.toBe(t.q('[data-role="approve"]'))
     t.unmount()
+  })
+
+  const approvalWith = async (kind: string, said: string) => {
+    const listen = vi.fn(async () => said)
+    const t = setup({ listen })
+    await t.send('write it')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    t.emit(ev(2, 'approval.requested', { approvalId: 'apr_1', nonce: 'n1', kind, title: 'Allow fs.write?', spoken: 's' }))
+    await act(async () => { t.q('[data-role="mic"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+    return t
+  }
+
+  it('saying "confirm" approves a tap_voice approval', async () => {
+    const t = await approvalWith('tap_voice', 'confirm')
+    expect(t.hub.decide).toHaveBeenCalledWith('run_1', 'apr_1', 'n1', 'approve')
+    t.unmount()
+  })
+
+  it('saying "confirm" never approves a tap or pin approval, and says so', async () => {
+    for (const kind of ['tap', 'pin', 'tap_count', 'pin_second_device']) {
+      const t = await approvalWith(kind, 'confirm')
+      expect(t.hub.decide).not.toHaveBeenCalled()
+      expect(t.q('[data-role="problem"]')?.textContent).toContain('needs a tap')
+      t.unmount()
+    }
+  })
+
+  it('saying "cancel" denies any approval, and "stop" stops the run', async () => {
+    const c = await approvalWith('pin', 'cancel')
+    expect(c.hub.decide).toHaveBeenCalledWith('run_1', 'apr_1', 'n1', 'deny')
+    c.unmount()
+    const s = await approvalWith('tap', 'stop')
+    expect(s.hub.stop).toHaveBeenCalledWith('run_1')
+    s.unmount()
   })
 })
