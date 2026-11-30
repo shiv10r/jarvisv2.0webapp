@@ -1,8 +1,15 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import styles from './RunView.module.css'
+import { VoiceOrb, type OrbState } from '../../design/VoiceOrb'
+import { ApprovalCard } from '../approval/ApprovalCard'
+import { Timeline } from '../timeline/Timeline'
+import { TalkBar } from '../talk/TalkBar'
+import { Suggestions } from './Suggestions'
+import { parseVoiceCommand } from '../../lib/voice/commands'
 import { initialRunState, reduceRun, type RunEvent, type RunState } from '../../lib/run/runState'
+import { stepTitle } from '../../lib/work/stepTitles'
 import type { ConnectHub, Hub } from '../../lib/realtime/hubClient'
 
 export type RunViewProps = {
@@ -12,6 +19,8 @@ export type RunViewProps = {
   speak?: (text: string) => void
   /** Push-to-talk: resolves with what was said. Omit where the browser cannot listen. */
   listen?: () => Promise<string>
+  /** Ends the current listening session when the person lets go of the talk button. */
+  stopListening?: () => void
 }
 
 const ERRORS: Record<string, string> = {
@@ -24,20 +33,22 @@ const ERRORS: Record<string, string> = {
 type Action = { kind: 'reset' } | { kind: 'event'; event: RunEvent }
 const reducer = (s: RunState, a: Action): RunState => (a.kind === 'reset' ? initialRunState : reduceRun(s, a.event))
 
-// Shows exactly what the human is approving: the tool arguments, pretty-printed and cut at 600 characters. Plain text only.
-function prettyArgs(raw: string): string {
-  let text = raw
-  try { text = JSON.stringify(JSON.parse(raw), null, 2) } catch { /* show it as received */ }
-  return text.length > 600 ? text.slice(0, 600) + '\n... (cut)' : text
+/** Which look the orb has: the microphone wins, then a blocked step or error, then what the run is doing. */
+function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState {
+  if (talking) return 'listening'
+  if (blocked) return 'blocked'
+  if (state.approval) return 'needs_confirm'
+  if (state.voice === 'thinking' || state.status === 'running' || state.status === 'queued') return state.voice === 'speaking' ? 'speaking' : 'thinking'
+  return state.voice === 'speaking' ? 'speaking' : 'idle'
 }
 
-const ORB: Record<string, string> = { idle: 'Ready', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking', needs_confirm: 'Waiting for you' }
-
-export function RunView({ baseUrl, createRun, connect, speak, listen }: RunViewProps) {
+export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening }: RunViewProps) {
   const [state, dispatch] = useReducer(reducer, initialRunState)
-  const [text, setText] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [talking, setTalking] = useState(false)
+  const [heard, setHeard] = useState('')
+  const running = state.status === 'running' || state.status === 'queued'
   const hub = useRef<Hub | null>(null)
   const runId = useRef<string | null>(null)
   const spokenFor = useRef<string | null>(null)
@@ -46,11 +57,20 @@ export function RunView({ baseUrl, createRun, connect, speak, listen }: RunViewP
     if (state.spoken && speak && spokenFor.current !== state.spoken && state.status === 'succeeded') { spokenFor.current = state.spoken; speak(state.spoken) }
   }, [state.spoken, state.status, speak])
   useEffect(() => () => { void hub.current?.close() }, [])
+  // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.
+  const approvalRef = useRef<HTMLDivElement>(null)
+  // Keyboard and screen-reader users are moved to the card too (the card itself, never the Approve button, so Approve is not the default).
+  useEffect(() => {
+    if (!state.approval) return
+    const card = approvalRef.current
+    card?.scrollIntoView?.({ block: 'center' })
+    card?.querySelector<HTMLElement>('[data-role="approval"]')?.focus({ preventScroll: true })
+  }, [state.approval])
 
   async function start(prompt: string) {
     const t = prompt.trim()
-    if (!t || busy) return
-    setProblem(null); setBusy(true); setText(''); spokenFor.current = null
+    if (!t || latest.current.busy) return // the latest value, not the one from the render that created this function
+    setProblem(null); setBusy(true); setHeard(t); spokenFor.current = null
     try {
       await hub.current?.close(); hub.current = null
       dispatch({ kind: 'reset' })
@@ -63,47 +83,99 @@ export function RunView({ baseUrl, createRun, connect, speak, listen }: RunViewP
     } finally { setBusy(false) }
   }
 
-  const onSubmit = (e: FormEvent) => { e.preventDefault(); void start(text) }
-  const running = state.status === 'running' || state.status === 'queued'
-  const answer = state.final ?? state.caption
-  const err = state.error ? (ERRORS[state.error] ?? 'Something went wrong.') : problem
+  // What the spoken words should do depends on the latest run state, which the promise below would otherwise see stale.
+  const latest = useRef({ state, busy, running })
+  latest.current = { state, busy, running }
+
+  /** Sends a decision or a stop and tells the person when it did not go through (the call may fail or be refused). */
+  async function send(action: () => Promise<unknown> | undefined, failed: string) {
+    try { if ((await action()) === false) setProblem(failed) } catch { setProblem(failed) }
+  }
+
+  /**
+   * "confirm", "cancel" and "stop" act on the run in progress and are never sent to the model as a request. A decision only applies to the
+   * approval that was on screen when the person pressed to talk (pressedFor): a newer one must be read first. A spoken confirm only counts
+   * for approvals that allow voice (tap_voice).
+   */
+  function handleSpoken(said: string, pressedFor: string | null) {
+    const cmd = parseVoiceCommand(said)
+    const { state: cur, busy: isBusy, running: isRunning } = latest.current
+    const id = runId.current ?? ''
+    if (cmd === 'stop') {
+      if (isRunning) void send(() => hub.current?.stop(id), 'I could not stop it. Press Stop.')
+      else setProblem('Nothing is running.')
+      return
+    }
+    if (cmd === 'confirm' || cmd === 'cancel') {
+      const a = cur.approval
+      if (!a) { setProblem('There is nothing to confirm right now.'); return }
+      if (a.approvalId !== pressedFor) { setProblem('A new approval appeared while you were speaking. Please read it and answer again.'); return }
+      if (cmd === 'cancel') { void send(() => hub.current?.decide(id, a.approvalId, a.nonce, 'deny'), 'I could not deny that. Tap Deny.'); return }
+      if (a.kind === 'tap_voice') { void send(() => hub.current?.decide(id, a.approvalId, a.nonce, 'approve'), 'I could not approve that. Tap Approve.'); return }
+      setProblem('This one needs a tap on the card. I will not approve it by voice.')
+      return
+    }
+    if (cmd === 'undo') { setProblem('Undo is not available yet.'); return }
+    // A spoken request must not start a second run on top of the first (the typed box is blocked the same way).
+    if (isRunning || isBusy) { setProblem('I am still working on the last request. Say stop or press Stop first, then ask again.'); return }
+    void start(said)
+  }
+
+  // Hold to talk: pressing starts listening, letting go ends it and sends what was heard.
+  function talkStart() {
+    if (!listen || talking) return
+    const pressedFor = latest.current.state.approval?.approvalId ?? null
+    setTalking(true)
+    void listen()
+      .then((s) => { if (s) handleSpoken(s, pressedFor) })
+      .catch((e) => setProblem(e instanceof Error ? e.message : 'Could not hear that.'))
+      .finally(() => setTalking(false))
+  }
+
+  const decide = (verdict: 'approve' | 'deny') => { if (state.approval) void hub.current?.decide(runId.current!, state.approval.approvalId, state.approval.nonce, verdict) }
+  const answer = state.final ?? (state.caption || null)
+  const error = problem ?? (state.error ? (ERRORS[state.error] ?? 'Something went wrong.') : null)
+  const denied = state.tools.some((t) => t.phase === 'denied')
+  const empty = !heard && !answer && state.tools.length === 0 && !error
 
   return (
-    <section className={styles.run} aria-label="Run">
-      <div className={styles.orb} data-role="orb" data-state={state.voice} aria-live="polite">{ORB[state.voice] ?? 'Ready'}</div>
+    <section className={styles.screen} aria-label="Run">
+      <div className={styles.stage}>
+        <VoiceOrb state={orbState(talking, state, denied || !!error)} />
+        {heard && <p className={styles.heard} data-role="heard">“{heard}”</p>}
+        {empty && <Suggestions onPick={(t) => void start(t)} disabled={busy} />}
+        {answer && (
+          <div className={styles.answer} data-role="answer">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{answer}</ReactMarkdown>
+          </div>
+        )}
+        {error && (
+          <div className={styles.problem} data-role="problem" role="alert">
+            <p>{error}</p>
+            {heard && <button type="button" onClick={() => void start(heard)} disabled={busy}>Retry</button>}
+          </div>
+        )}
+      </div>
 
-      {state.tools.length > 0 && (
-        <ul className={styles.tools} data-role="tools" aria-label="Steps">
-          {state.tools.map((t) => (
-            <li key={t.callId} data-phase={t.phase}>
-              <strong>{t.tool}</strong> {t.tier ? <small>{t.tier}</small> : null} <span>{t.phase}</span>{t.summary ? <em> {t.summary}</em> : null}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className={styles.side}>
+        <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
+        {state.approval && (
+          <div ref={approvalRef} className={styles.approval}>
+            <ApprovalCard approval={state.approval} canSpeak={!!listen} onApprove={() => decide('approve')} onDeny={() => decide('deny')} />
+          </div>
+        )}
+      </div>
 
-      {state.approval && (
-        <div className={styles.approval} data-role="approval" role="alertdialog" aria-label="Approval needed">
-          <p>{state.approval.title}</p>
-          {state.approval.args && <pre data-role="approval-args" className={styles.args}>{prettyArgs(state.approval.args)}</pre>}
-          <button type="button" data-role="approve" onClick={() => void hub.current?.decide(runId.current!, state.approval!.approvalId, state.approval!.nonce, 'approve')}>Approve</button>
-          <button type="button" data-role="deny" onClick={() => void hub.current?.decide(runId.current!, state.approval!.approvalId, state.approval!.nonce, 'deny')}>Deny</button>
-        </div>
-      )}
-
-      {answer && (
-        <div className={styles.answer} data-role="answer">
-          <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{answer}</ReactMarkdown>
-        </div>
-      )}
-      {err && <p className={styles.problem} data-role="problem" role="alert">{err}</p>}
-
-      <form className={styles.form} onSubmit={onSubmit}>
-        <input name="prompt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask Jarvis, for example: list the files" aria-label="Your request" autoComplete="off" />
-        {listen && <button type="button" data-role="mic" aria-label="Speak" onClick={() => void listen().then((s) => s && void start(s)).catch((e) => setProblem(e instanceof Error ? e.message : 'Could not hear that.'))}>Mic</button>}
-        <button type="submit" disabled={busy || running}>Send</button>
-        {running && <button type="button" data-role="stop" onClick={() => void hub.current?.stop(runId.current!)}>Stop</button>}
-      </form>
+      <TalkBar
+        talking={talking}
+        canTalk={!!listen}
+        running={running}
+        busy={busy}
+        onTalkStart={talkStart}
+        onTalkEnd={() => stopListening?.()}
+        onSend={(t) => void start(t)}
+        onStop={() => void hub.current?.stop(runId.current!)}
+      />
     </section>
   )
 }

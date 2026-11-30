@@ -19,10 +19,10 @@ describe('AppHeader', () => {
     const dark = mount('dark')
     expect(dark.el.querySelector('strong')?.textContent).toBe('Jarvis')
     expect(dark.el.querySelector('[data-role="middle"]')?.textContent).toBe('mid')
-    expect(dark.el.querySelector('button')?.textContent).toBe('Light')
+    expect(dark.el.querySelector('button')?.textContent).toContain('Light')
     dark.unmount()
     const light = mount('light')
-    expect(light.el.querySelector('button')?.textContent).toBe('Dark')
+    expect(light.el.querySelector('button')?.textContent).toContain('Dark')
     light.unmount()
   })
 
