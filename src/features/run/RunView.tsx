@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import styles from './RunView.module.css'
 import { VoiceOrb, type OrbState } from '../../design/VoiceOrb'
+import type { ApprovalProof } from '../../lib/realtime/hubClient'
 import { ApprovalCard } from '../approval/ApprovalCard'
 import { Timeline } from '../timeline/Timeline'
 import { TalkBar } from '../talk/TalkBar'
@@ -89,7 +90,11 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
 
   /** Sends a decision or a stop and tells the person when it did not go through (the call may fail or be refused). */
   async function send(action: () => Promise<unknown> | undefined, failed: string) {
-    try { if ((await action()) === false) setProblem(failed) } catch { setProblem(failed) }
+    try {
+      const r = await action()
+      if (r === false) setProblem(failed)
+      else if (r && typeof r === 'object' && 'message' in r) setProblem(String((r as { message: unknown }).message))
+    } catch { setProblem(failed) }
   }
 
   /**
@@ -132,7 +137,10 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       .finally(() => setTalking(false))
   }
 
-  const decide = (verdict: 'approve' | 'deny') => { if (state.approval) void hub.current?.decide(runId.current!, state.approval.approvalId, state.approval.nonce, verdict) }
+  const decide = (verdict: 'approve' | 'deny', proof?: ApprovalProof) => {
+    const a = state.approval
+    if (a) void send(() => hub.current?.decide(runId.current!, a.approvalId, a.nonce, verdict, proof), 'I could not send that decision.')
+  }
   const answer = state.final ?? (state.caption || null)
   const error = problem ?? (state.error ? (ERRORS[state.error] ?? 'Something went wrong.') : null)
   const denied = state.tools.some((t) => t.phase === 'denied')
@@ -161,7 +169,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
         <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
         {state.approval && (
           <div ref={approvalRef} className={styles.approval}>
-            <ApprovalCard approval={state.approval} canSpeak={!!listen} onApprove={() => decide('approve')} onDeny={() => decide('deny')} />
+            <ApprovalCard approval={state.approval} canSpeak={!!listen} onApprove={(proof) => decide('approve', proof)} onDeny={() => decide('deny')} />
           </div>
         )}
       </div>

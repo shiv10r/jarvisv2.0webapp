@@ -56,7 +56,7 @@ describe('RunView', () => {
     t.emit(ev(2, 'approval.requested', { approvalId: 'apr_1', nonce: 'n1', title: 'Allow shell.run?', spoken: 'Allow it?' }))
     expect(t.q('[data-role="approval"]')?.textContent).toContain('Needs your OK')
     await act(async () => { t.q('[data-role="approve"]')!.click() })
-    expect(t.hub.decide).toHaveBeenCalledWith('run_1', 'apr_1', 'n1', 'approve')
+    expect(t.hub.decide).toHaveBeenCalledWith('run_1', 'apr_1', 'n1', 'approve', undefined)
     t.unmount()
   })
 
@@ -79,7 +79,7 @@ describe('RunView', () => {
     t.emit(ev(1, 'run.status', { status: 'running' }))
     t.emit(ev(2, 'approval.requested', { approvalId: 'apr_2', nonce: 'n2', title: 't', spoken: 's' }))
     await act(async () => { t.q('[data-role="deny"]')!.click() })
-    expect(t.hub.decide).toHaveBeenCalledWith('run_1', 'apr_2', 'n2', 'deny')
+    expect(t.hub.decide).toHaveBeenCalledWith('run_1', 'apr_2', 'n2', 'deny', undefined)
     await act(async () => { t.q('[data-role="stop"]')!.click() })
     expect(t.hub.stop).toHaveBeenCalledWith('run_1')
     t.emit(ev(3, 'run.status', { status: 'cancelled' }))
