@@ -7,7 +7,7 @@ import styles from './ApprovalCard.module.css'
 export type ApprovalCardProps = {
   approval: Approval
   /** Called with the proof the approval kind asks for: nothing for a tap, a PIN, or the typed count. */
-  onApprove: (proof?: ApprovalProof) => void
+  onApprove: (proof?: ApprovalProof, forApprovalId?: string) => void
   onDeny: () => void
   /** Talking is available, so the card may say what can be said. */
   canSpeak?: boolean
@@ -29,9 +29,9 @@ export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: Approval
     if (needsPin) {
       const pin = secret
       setSecret('') // cleared at once: the PIN is never kept
-      onApprove({ method: 'pin', pin })
-    } else if (needsCount) onApprove({ method: 'tap', spokenCount: Number(count) })
-    else onApprove()
+      onApprove({ method: 'pin', pin }, approval.approvalId)
+    } else if (needsCount) onApprove({ method: 'tap', spokenCount: Number(count) }, approval.approvalId)
+    else onApprove(undefined, approval.approvalId)
   }
   return (
     <section className={styles.card} data-role="approval" role="group" tabIndex={-1} aria-label="Approval needed">

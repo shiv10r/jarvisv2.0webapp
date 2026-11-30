@@ -137,8 +137,9 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       .finally(() => setTalking(false))
   }
 
-  const decide = (verdict: 'approve' | 'deny', proof?: ApprovalProof) => {
+  const decide = (verdict: 'approve' | 'deny', proof?: ApprovalProof, forApprovalId?: string) => {
     const a = state.approval
+    if (a && forApprovalId !== undefined && forApprovalId !== a.approvalId) { setProblem('A new approval appeared. Please read it and answer again.'); return } // a PIN or count typed for another approval is never sent
     if (a) void send(() => hub.current?.decide(runId.current!, a.approvalId, a.nonce, verdict, proof), 'I could not send that decision.')
   }
   const answer = state.final ?? (state.caption || null)
@@ -169,7 +170,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
         <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
         {state.approval && (
           <div ref={approvalRef} className={styles.approval}>
-            <ApprovalCard approval={state.approval} canSpeak={!!listen} onApprove={(proof) => decide('approve', proof)} onDeny={() => decide('deny')} />
+            <ApprovalCard key={state.approval.approvalId} approval={state.approval} canSpeak={!!listen} onApprove={(proof, id) => decide('approve', proof, id)} onDeny={() => decide('deny')} />
           </div>
         )}
       </div>

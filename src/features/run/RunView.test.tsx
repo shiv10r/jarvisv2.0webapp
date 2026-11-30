@@ -143,6 +143,23 @@ describe('RunView', () => {
     t.unmount()
   })
 
+
+  it('a PIN typed for one approval is not carried over to the next approval', async () => {
+    const t = setup()
+    await t.send('delete it')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    t.emit(ev(2, 'approval.requested', { approvalId: 'apr_1', nonce: 'n1', kind: 'pin', title: 'Allow?', spoken: 's' }))
+    const pin = t.q('[data-role="pin"]') as HTMLInputElement
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(pin, '1234')
+      pin.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect((t.q('[data-role="pin"]') as HTMLInputElement).value).toBe('1234')
+    t.emit(ev(3, 'approval.requested', { approvalId: 'apr_2', nonce: 'n2', kind: 'pin', title: 'Allow something else?', spoken: 's' }))
+    expect((t.q('[data-role="pin"]') as HTMLInputElement).value).toBe('')
+    t.unmount()
+  })
+
   const approvalWith = async (kind: string, said: string, decideImpl?: () => Promise<boolean>) => {
     const listen = vi.fn(async () => said)
     const t = setup({ listen })

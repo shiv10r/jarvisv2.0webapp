@@ -23,7 +23,7 @@ function mount(kind: string, onApprove = vi.fn()) {
 it('a plain tap approves with no proof', () => {
   const t = mount('tap')
   act(() => t.q('approve').click())
-  expect(t.onApprove).toHaveBeenCalledWith()
+  expect(t.onApprove).toHaveBeenCalledWith(undefined, 'apr_1')
 })
 
 it('a PIN approval needs at least 4 digits, sends the PIN once, and clears the box', () => {
@@ -34,7 +34,7 @@ it('a PIN approval needs at least 4 digits, sends the PIN once, and clears the b
   t.type(input, '12ab34')
   expect(input.value).toBe('1234') // letters are dropped
   act(() => t.q('approve').click())
-  expect(t.onApprove).toHaveBeenCalledWith({ method: 'pin', pin: '1234' })
+  expect(t.onApprove).toHaveBeenCalledWith({ method: 'pin', pin: '1234' }, 'apr_1')
   expect((t.q('pin') as HTMLInputElement).value).toBe('')
 })
 
@@ -43,7 +43,7 @@ it('a count approval sends the typed number with the tap', () => {
   expect((t.q('approve') as HTMLButtonElement).disabled).toBe(true)
   t.type(t.q('count') as HTMLInputElement, '42')
   act(() => t.q('approve').click())
-  expect(t.onApprove).toHaveBeenCalledWith({ method: 'tap', spokenCount: 42 })
+  expect(t.onApprove).toHaveBeenCalledWith({ method: 'tap', spokenCount: 42 }, 'apr_1')
 })
 
 it('refusals get plain words that never echo the server or the PIN', () => {
