@@ -100,7 +100,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen }: RunViewP
 
       <form className={styles.form} onSubmit={onSubmit}>
         <input name="prompt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask Jarvis, for example: list the files" aria-label="Your request" autoComplete="off" />
-        {listen && <button type="button" data-role="mic" aria-label="Speak" onClick={() => void listen().then((s) => s && void start(s))}>Mic</button>}
+        {listen && <button type="button" data-role="mic" aria-label="Speak" onClick={() => void listen().then((s) => s && void start(s)).catch((e) => setProblem(e instanceof Error ? e.message : 'Could not hear that.'))}>Mic</button>}
         <button type="submit" disabled={busy || running}>Send</button>
         {running && <button type="button" data-role="stop" onClick={() => void hub.current?.stop(runId.current!)}>Stop</button>}
       </form>

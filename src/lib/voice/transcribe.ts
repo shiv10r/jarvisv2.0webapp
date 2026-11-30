@@ -4,6 +4,7 @@ export class TranscribeError extends Error {
   readonly status: number
   constructor(message: string, status: number) {
     super(message)
+    this.name = 'TranscribeError'
     this.status = status
   }
 }

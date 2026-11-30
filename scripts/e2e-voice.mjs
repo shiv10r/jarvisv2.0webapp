@@ -3,7 +3,6 @@
 //   node scripts/e2e-voice.mjs      needs the web app on :5173 and the API on :5080 started with Jarvis__Transcriber=stub
 import { chromium } from '@playwright/test'
 
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'C:/Users/ADMIN/Codebase/jarvisv2.0/.cache/playwright'
 const url = process.env.WEB_URL ?? 'http://localhost:5173'
 let failed = 0
 const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${extra ? ': ' + extra : ''}`); if (!ok) failed++ }

@@ -3,3 +3,6 @@ dist
 .cache
 *.log
 .tmp-*
+.gallery/
+/OPENCODE-*.txt
+/REPORT.md
