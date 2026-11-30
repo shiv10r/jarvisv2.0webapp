@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { LoginPanel } from '../features/auth/LoginPanel'
 import { getToken, resetConversation, setToken } from '../lib/auth/session'
+import { HistoryView } from '../features/history/HistoryView'
 import { RunView } from '../features/run/RunView'
 import { WakeBanner } from '../features/run/WakeBanner'
 import { AppHeader } from '../features/shell/AppHeader'
@@ -30,6 +31,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>('ask')
   const [token, setTokenState] = useState(getToken)
   const changeToken = (t: string) => { setToken(t); setTokenState(t) }
+  const [page, setPage] = useState<'talk' | 'history'>('talk')
   const [chat, setChat] = useState(0)
   const newChat = () => { resetConversation(); stopSpeaking(); setChat((n) => n + 1) } // a new key remounts the run screen, clearing it
   return (
@@ -41,9 +43,10 @@ export function App() {
         nav={<ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />}
       >
         <LoginPanel token={token} onChange={changeToken} />
+        <button type="button" onClick={() => setPage(page === 'talk' ? 'history' : 'talk')}>{page === 'talk' ? 'History' : 'Back to talk'}</button>
       </AppHeader>
       <WakeBanner baseUrl={API_URL} />
-      <RunView
+      {page === 'history' ? <HistoryView baseUrl={API_URL} /> : <RunView
         key={chat}
         baseUrl={API_URL}
         createRun={createRun}
@@ -51,7 +54,7 @@ export function App() {
         speak={speak}
         listen={speechListen}
         stopListening={speechStop}
-      />
+      />}
     </main>
   )
 }
