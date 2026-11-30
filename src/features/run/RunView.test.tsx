@@ -143,9 +143,10 @@ describe('RunView', () => {
     t.unmount()
   })
 
-  const approvalWith = async (kind: string, said: string) => {
+  const approvalWith = async (kind: string, said: string, decideImpl?: () => Promise<boolean>) => {
     const listen = vi.fn(async () => said)
     const t = setup({ listen })
+    if (decideImpl) t.hub.decide.mockImplementation(decideImpl)
     await t.send('write it')
     t.emit(ev(1, 'run.status', { status: 'running' }))
     t.emit(ev(2, 'approval.requested', { approvalId: 'apr_1', nonce: 'n1', kind, title: 'Allow fs.write?', spoken: 's' }))
@@ -175,5 +176,35 @@ describe('RunView', () => {
     const s = await approvalWith('tap', 'stop')
     expect(s.hub.stop).toHaveBeenCalledWith('run_1')
     s.unmount()
+  })
+
+  it('a command word with nothing to act on is never sent to the model as a request', async () => {
+    for (const said of ['confirm', 'cancel', 'stop', 'undo']) {
+      const t = setup({ listen: vi.fn(async () => said) })
+      await act(async () => { t.q('[data-role="mic"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+      expect(t.create, said).not.toHaveBeenCalled()
+      expect(t.q('[data-role="problem"]'), said).not.toBeNull()
+      t.unmount()
+    }
+  })
+
+  it('"confirm" does not approve an approval that appeared while the person was speaking', async () => {
+    let finish: (s: string) => void = () => {}
+    const listen = vi.fn(() => new Promise<string>((r) => { finish = r }))
+    const t = setup({ listen })
+    await t.send('write it')
+    t.emit(ev(1, 'run.status', { status: 'running' }))
+    await act(async () => { t.q('[data-role="mic"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) }) // pressed with no approval showing
+    t.emit(ev(2, 'approval.requested', { approvalId: 'apr_9', nonce: 'n9', kind: 'tap_voice', title: 'Allow fs.write?', spoken: 's' }))
+    await act(async () => { finish('confirm') })
+    expect(t.hub.decide).not.toHaveBeenCalled()
+    expect(t.q('[data-role="problem"]')?.textContent).toContain('new approval')
+    t.unmount()
+  })
+
+  it('a decision that is refused or fails is reported', async () => {
+    const t = await approvalWith('tap_voice', 'confirm', async () => false)
+    expect(t.q('[data-role="problem"]')?.textContent).toContain('could not approve')
+    t.unmount()
   })
 })

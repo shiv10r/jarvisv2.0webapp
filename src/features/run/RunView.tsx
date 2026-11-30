@@ -87,17 +87,35 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   const latest = useRef({ state, busy, running })
   latest.current = { state, busy, running }
 
-  /** "confirm", "cancel" and "stop" act on the run in progress. A spoken confirm only counts for approvals that allow voice (tap_voice). */
-  function handleSpoken(said: string) {
+  /** Sends a decision or a stop and tells the person when it did not go through (the call may fail or be refused). */
+  async function send(action: () => Promise<unknown> | undefined, failed: string) {
+    try { if ((await action()) === false) setProblem(failed) } catch { setProblem(failed) }
+  }
+
+  /**
+   * "confirm", "cancel" and "stop" act on the run in progress and are never sent to the model as a request. A decision only applies to the
+   * approval that was on screen when the person pressed to talk (pressedFor): a newer one must be read first. A spoken confirm only counts
+   * for approvals that allow voice (tap_voice).
+   */
+  function handleSpoken(said: string, pressedFor: string | null) {
     const cmd = parseVoiceCommand(said)
     const { state: cur, busy: isBusy, running: isRunning } = latest.current
-    if (cmd === 'stop' && isRunning) { void hub.current?.stop(runId.current!); return }
-    if ((cmd === 'confirm' || cmd === 'cancel') && cur.approval) {
-      if (cmd === 'cancel') { void hub.current?.decide(runId.current!, cur.approval.approvalId, cur.approval.nonce, 'deny'); return }
-      if (cur.approval.kind === 'tap_voice') { void hub.current?.decide(runId.current!, cur.approval.approvalId, cur.approval.nonce, 'approve'); return }
+    const id = runId.current ?? ''
+    if (cmd === 'stop') {
+      if (isRunning) void send(() => hub.current?.stop(id), 'I could not stop it. Press Stop.')
+      else setProblem('Nothing is running.')
+      return
+    }
+    if (cmd === 'confirm' || cmd === 'cancel') {
+      const a = cur.approval
+      if (!a) { setProblem('There is nothing to confirm right now.'); return }
+      if (a.approvalId !== pressedFor) { setProblem('A new approval appeared while you were speaking. Please read it and answer again.'); return }
+      if (cmd === 'cancel') { void send(() => hub.current?.decide(id, a.approvalId, a.nonce, 'deny'), 'I could not deny that. Tap Deny.'); return }
+      if (a.kind === 'tap_voice') { void send(() => hub.current?.decide(id, a.approvalId, a.nonce, 'approve'), 'I could not approve that. Tap Approve.'); return }
       setProblem('This one needs a tap on the card. I will not approve it by voice.')
       return
     }
+    if (cmd === 'undo') { setProblem('Undo is not available yet.'); return }
     // A spoken request must not start a second run on top of the first (the typed box is blocked the same way).
     if (isRunning || isBusy) { setProblem('I am still working on the last request. Say stop or press Stop first, then ask again.'); return }
     void start(said)
@@ -106,9 +124,10 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   // Hold to talk: pressing starts listening, letting go ends it and sends what was heard.
   function talkStart() {
     if (!listen || talking) return
+    const pressedFor = latest.current.state.approval?.approvalId ?? null
     setTalking(true)
     void listen()
-      .then((s) => { if (s) handleSpoken(s) })
+      .then((s) => { if (s) handleSpoken(s, pressedFor) })
       .catch((e) => setProblem(e instanceof Error ? e.message : 'Could not hear that.'))
       .finally(() => setTalking(false))
   }

@@ -18,7 +18,7 @@ type Options = {
 /**
  * A speech engine that asks the Jarvis API for a natural voice (POST /api/v1/voice/speak) one sentence at a time.
  * The next sentence is fetched while the current one plays, so there is no gap between sentences.
- * If the server has no voice (503), or refuses this caller (401/403), it is not asked again this session and the fallback voice speaks.
+ * If the server has no voice (503), has no such route (404/405, an older API), or refuses this caller (401/403), it is not asked again this session and the fallback voice speaks.
  * A single failed sentence is spoken by the fallback and the server voice is tried again for the next one.
  */
 export function createServerSpeechEngine(o: Options): SpeechEngine {
@@ -37,7 +37,7 @@ export function createServerSpeechEngine(o: Options): SpeechEngine {
           headers: { 'content-type': 'application/json', ...(o.headers?.() ?? {}) },
           body: JSON.stringify({ text }),
         })
-        if (res.status === 503 || res.status === 401 || res.status === 403) { unavailable = true; return null }
+        if (res.status === 503 || res.status === 401 || res.status === 403 || res.status === 404 || res.status === 405) { unavailable = true; return null }
         if (!res.ok) return null
         const blob = await res.blob()
         return blob.size > 0 ? blob : null

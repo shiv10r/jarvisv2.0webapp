@@ -52,7 +52,7 @@ test('503 means no server voice: the fallback speaks, and the server is not aske
 })
 
 test('401 and 403 are also remembered (a demo caller is never asked again)', async () => {
-  for (const status of [401, 403]) {
+  for (const status of [401, 403, 404, 405]) {
     const s = setup([{ status }])
     s.engine.speak('One.', () => {})
     await tick(); await tick()
