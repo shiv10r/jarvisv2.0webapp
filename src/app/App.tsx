@@ -10,6 +10,7 @@ import { useTheme } from '../features/shell/useTheme'
 import { createRun } from '../lib/api/client'
 import { connectHub } from '../lib/realtime/hubClient'
 import { canListen, listen, speak, stopSpeaking } from '../lib/voice/browserSpeech'
+import { canRecord, recordAndTranscribe } from '../lib/voice/recorder'
 import type { Mode } from '../features/shell/modeStore'
 
 const API_URL: string = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_API_URL ?? 'http://localhost:5080'
@@ -28,7 +29,7 @@ export function App() {
       </AppHeader>
       <WakeBanner baseUrl={API_URL} />
       <ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />
-      <RunView key={chat} baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : undefined} />
+      <RunView key={chat} baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : canRecord() ? () => recordAndTranscribe(API_URL) : undefined} />
     </main>
   )
 }
