@@ -9,7 +9,7 @@ describe('createRun', () => {
     expect(await createRun('http://api', 'list files', f as unknown as typeof fetch)).toBe('run_1')
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('http://api/api/v1/runs')
-    expect(JSON.parse(init.body as string)).toEqual({ mode: 'ask', input: { kind: 'text', text: 'list files' } })
+    expect(JSON.parse(init.body as string)).toEqual({ mode: 'ask', input: { kind: 'text', text: 'list files' }, conversationId: expect.stringMatching(/^c_[0-9a-f]{24}$/) })
     expect((init.headers as Record<string, string>)['Idempotency-Key']).toBeTruthy()
   })
 

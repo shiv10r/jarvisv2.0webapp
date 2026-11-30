@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { setDeviceSecret } from '../../lib/auth/session'
 import styles from './LoginPanel.module.css'
 
 export type LoginPanelProps = {
@@ -12,7 +13,13 @@ export function LoginPanel({ token, onChange }: LoginPanelProps) {
   const [draft, setDraft] = useState('')
   const signedIn = token.length > 0
 
-  const save = (e: FormEvent) => { e.preventDefault(); onChange(draft.trim()); setDraft(''); setOpen(false) }
+  const [secretDraft, setSecretDraft] = useState('')
+
+  const save = (e: FormEvent) => {
+    e.preventDefault()
+    if (secretDraft.trim()) setDeviceSecret(secretDraft)
+    onChange(draft.trim()); setDraft(''); setSecretDraft(''); setOpen(false)
+  }
 
   if (!open) {
     return (
@@ -26,6 +33,10 @@ export function LoginPanel({ token, onChange }: LoginPanelProps) {
       <label>
         Owner token
         <input data-role="token" type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </label>
+      <label>
+        Device secret (optional)
+        <input data-role="device-secret" type="password" autoComplete="off" value={secretDraft} onChange={(e) => setSecretDraft(e.target.value)} />
       </label>
       <button type="submit" data-role="login-save">Save</button>
       {signedIn && <button type="button" data-role="login-clear" onClick={() => { onChange(''); setOpen(false) }}>Sign out</button>}
