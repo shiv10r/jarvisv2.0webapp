@@ -1,10 +1,13 @@
+import { useState } from 'react'
+import type { ApprovalProof } from '../../lib/realtime/hubClient'
 import type { Approval } from '../../lib/run/runState'
 import { approvalSentence, previewLines } from '../../lib/work/stepTitles'
 import styles from './ApprovalCard.module.css'
 
 export type ApprovalCardProps = {
   approval: Approval
-  onApprove: () => void
+  /** Called with the proof the approval kind asks for: nothing for a tap, a PIN, or the typed count. */
+  onApprove: (proof?: ApprovalProof, forApprovalId?: string) => void
   onDeny: () => void
   /** Talking is available, so the card may say what can be said. */
   canSpeak?: boolean
@@ -16,6 +19,20 @@ export type ApprovalCardProps = {
  */
 export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: ApprovalCardProps) {
   const lines = previewLines(approval.tool, approval.args)
+  const needsPin = approval.kind === 'pin' || approval.kind === 'pin_second_device'
+  const needsCount = approval.kind === 'tap_count'
+  const [secret, setSecret] = useState('')
+  const [count, setCount] = useState('')
+  const ready = needsPin ? secret.length >= 4 : needsCount ? count.length >= 1 : true
+  const approve = () => {
+    if (!ready) return
+    if (needsPin) {
+      const pin = secret
+      setSecret('') // cleared at once: the PIN is never kept
+      onApprove({ method: 'pin', pin }, approval.approvalId)
+    } else if (needsCount) onApprove({ method: 'tap', spokenCount: Number(count) }, approval.approvalId)
+    else onApprove(undefined, approval.approvalId)
+  }
   return (
     <section className={styles.card} data-role="approval" role="group" tabIndex={-1} aria-label="Approval needed">
       <p className={styles.eyebrow}>Needs your OK</p>
@@ -28,8 +45,18 @@ export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: Approval
         </pre>
       )}
       {canSpeak && <p className={styles.hint}>{approval.kind === 'tap_voice' ? 'Or say "confirm" or "cancel".' : 'Or say "cancel". Approving needs a tap.'}</p>}
+      {needsPin && (
+        <label className={styles.field}>Owner PIN
+          <input type="password" inputMode="numeric" autoComplete="off" data-role="pin" value={secret} onChange={(e) => setSecret(e.target.value.replace(/[^0-9]/g, '').slice(0, 12))} />
+        </label>
+      )}
+      {needsCount && (
+        <label className={styles.field}>How many items will change? Type the number.
+          <input type="text" inputMode="numeric" autoComplete="off" data-role="count" value={count} onChange={(e) => setCount(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} />
+        </label>
+      )}
       <div className={styles.actions}>
-        <button type="button" className={styles.approve} data-role="approve" onClick={onApprove}>Approve</button>
+        <button type="button" className={styles.approve} data-role="approve" disabled={!ready} onClick={approve}>Approve</button>
         <button type="button" className={styles.deny} data-role="deny" onClick={onDeny}>Deny</button>
       </div>
     </section>
