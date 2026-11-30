@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPairingCode, listRunners, revokeRunner, type PairingCode, type Runner } from '../../lib/api/runners'
 import styles from './RunnersPanel.module.css'
 
-type Props = { baseUrl: string; api?: { list: typeof listRunners; create: typeof createPairingCode; revoke: typeof revokeRunner } }
+type Api = { list: typeof listRunners; create: typeof createPairingCode; revoke: typeof revokeRunner }
+type Props = { baseUrl: string; api?: Api }
+
+// A module constant: a new object on every render would change `load` and refetch forever.
+const defaultApi: Api = { list: listRunners, create: createPairingCode, revoke: revokeRunner }
 
 /** Computers paired with Jarvis: list them, get a one-time pairing code, forget one. The code is shown once and never stored. */
-export function RunnersPanel({ baseUrl, api = { list: listRunners, create: createPairingCode, revoke: revokeRunner } }: Props) {
+export function RunnersPanel({ baseUrl, api = defaultApi }: Props) {
   const [runners, setRunners] = useState<Runner[]>([])
   const [code, setCode] = useState<PairingCode | null>(null)
   const [error, setError] = useState('')
@@ -19,14 +23,15 @@ export function RunnersPanel({ baseUrl, api = { list: listRunners, create: creat
       if (mine === seq.current) { setRunners(r); setError('') }
     } catch (e) { if (mine === seq.current) setError(e instanceof Error ? e.message : 'Could not load') }
   }, [baseUrl, api])
-  useEffect(() => { void load(); return () => { seq.current++ } }, [load])
+  useEffect(() => { setCode(null); void load(); return () => { seq.current++ } }, [load, baseUrl])
 
   const pair = async () => {
     try { setCode(await api.create(baseUrl)); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Could not create a code') }
   }
   const forget = async (id: string) => {
     setConfirm('')
-    try { await api.revoke(baseUrl, id); await load() } catch (e) { setError(e instanceof Error ? e.message : 'Could not remove it') }
+    try { await api.revoke(baseUrl, id) } catch (e) { setError(e instanceof Error ? e.message : 'Could not remove it') }
+    await load() // reload either way: a 404 means it is already gone
   }
 
   return (

@@ -1,8 +1,8 @@
 .root { max-width: 40rem; margin: 1rem auto 0; padding: 0 1rem 1rem; }
-.root button { min-height: 44px; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--border, #444); background: transparent; color: inherit; }
+.root button { min-height: 44px; padding: 0 1rem; border-radius: var(--radius-sm); border: 1px solid var(--line); background: transparent; color: inherit; }
 .list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
-.item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.7rem 0.8rem; border: 1px solid var(--border, #444); border-radius: 0.5rem; }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .code { margin-top: 1rem; overflow-wrap: anywhere; }
 .code strong { font-size: 1.4rem; letter-spacing: 0.15em; }
 .note { opacity: 0.7; }
-.error { color: #f85149; }
+.error { color: var(--blocked); }

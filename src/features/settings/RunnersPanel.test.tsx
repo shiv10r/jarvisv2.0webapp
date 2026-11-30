@@ -40,3 +40,16 @@ it('shows the error text when the server refuses', async () => {
   const el = await mount({ list: async () => { throw new Error('Sign in with your owner token to do this.') }, create: vi.fn(), revoke: vi.fn() })
   expect(el.querySelector('[role="alert"]')?.textContent).toContain('Sign in')
 })
+
+it('with the default api it asks the server for runners once, not on every render', async () => {
+  const calls: string[] = []
+  const real = globalThis.fetch
+  globalThis.fetch = (async (url: string) => { calls.push(String(url)); return new Response(JSON.stringify({ items: [] }), { status: 200 }) }) as unknown as typeof fetch
+  try {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    await act(async () => { createRoot(el).render(<RunnersPanel baseUrl="http://api" />) })
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)) })
+    expect(calls.filter((u) => u.endsWith('/api/v1/runners')).length).toBe(1)
+  } finally { globalThis.fetch = real }
+})
