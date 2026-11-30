@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { listAudit, listRuns, type AuditRow, type RunSummary } from '../../lib/api/read'
 import { auditSummary } from '../../lib/ui/auditSummary'
 import { filterAudit } from '../../lib/ui/filterAudit'
@@ -21,27 +21,30 @@ export function HistoryView({ baseUrl, list = listRuns, audit = listAudit, now =
   const [decision, setDecision] = useState('')
   const [tool, setTool] = useState('')
 
+  const seq = useRef(0)
   const load = useCallback(async () => {
+    const mine = ++seq.current
     setLoading(true)
     setError('')
     try {
       const [r, a] = await Promise.all([list(baseUrl, 50), audit(baseUrl, 100)])
+      if (mine !== seq.current) return // a newer load has started, or the screen is gone
       setRuns(r.items)
       setRows(a.items)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load')
+      if (mine === seq.current) setError(e instanceof Error ? e.message : 'Could not load')
     } finally {
-      setLoading(false)
+      if (mine === seq.current) setLoading(false)
     }
   }, [baseUrl, list, audit])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); return () => { seq.current++ } }, [load])
 
   const byId = new Map(runs.map((r) => [r.id, r]))
-  const groups = groupRunsByDay(runs.map((r) => ({ id: r.id, startedAt: r.createdAt, title: r.title })), now())
-  const shown = filterAudit(
-    rows.map((r) => ({ ...r, at: r.at, decision: r.decision ?? '', tool: r.tool ?? '' })),
-    { decision: decision || undefined, tool: tool || undefined, limit: 100 },
-  ) as unknown as AuditRow[]
+  // groupRunsByDay buckets by UTC day; shifting by the local offset makes the buckets local days.
+  const shift = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  const groups = groupRunsByDay(runs.map((r) => { const t = new Date(r.createdAt); return { id: r.id, startedAt: Number.isNaN(t.getTime()) ? r.createdAt : shift(t).toISOString(), title: r.title } }), shift(now()))
+  const normalized = rows.map((r) => ({ at: r.at, decision: r.decision ?? '', tool: r.tool ?? '', row: r }))
+  const shown = filterAudit(normalized, { decision: decision || undefined, tool: tool || undefined, limit: 100 }) as typeof normalized
 
   return (
     <section className={styles.root} aria-label="History" data-role="history">
@@ -50,7 +53,7 @@ export function HistoryView({ baseUrl, list = listRuns, audit = listAudit, now =
         <button type="button" role="tab" aria-selected={tab === 'audit'} onClick={() => setTab('audit')}>Audit</button>
         <button type="button" className={styles.refresh} onClick={() => void load()}>Refresh</button>
       </div>
-      {loading && <p className={styles.note}>Loading…</p>}
+      {loading && <p role="status" className={styles.note}>Loading…</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {!loading && !error && tab === 'runs' && (runs.length === 0
         ? <p className={styles.note}>No runs yet. Ask Jarvis something.</p>
@@ -92,10 +95,10 @@ export function HistoryView({ baseUrl, list = listRuns, audit = listAudit, now =
           </div>
           {shown.length === 0 ? <p className={styles.note}>Nothing recorded for this filter.</p> : (
             <ul className={styles.list}>
-              {shown.map((r) => (
+              {shown.map(({ row: r }) => (
                 <li key={r.id} className={styles.item}>
                   <span className={styles.title}>{auditSummary({ tool: r.tool ?? undefined, decision: r.decision ?? undefined, tier: r.tier ?? undefined })}</span>
-                  <span className={styles.meta}>{new Date(r.at).toLocaleString()}</span>
+                  <span className={styles.meta}>{Number.isNaN(Date.parse(r.at)) ? '' : new Date(r.at).toLocaleString()}</span>
                 </li>
               ))}
             </ul>

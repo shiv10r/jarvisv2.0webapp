@@ -48,7 +48,9 @@ export function App() {
         <button type="button" onClick={() => setPage(page === 'settings' ? 'talk' : 'settings')}>{page === 'settings' ? 'Back to talk' : 'Settings'}</button>
       </AppHeader>
       <WakeBanner baseUrl={API_URL} />
-      {page === 'settings' ? <SettingsView baseUrl={API_URL} /> : page === 'history' ? <HistoryView baseUrl={API_URL} /> : <RunView
+      {page === 'settings' && <SettingsView baseUrl={API_URL} />}
+      {page === 'history' && <HistoryView baseUrl={API_URL} />}
+      <div hidden={page !== 'talk'}><RunView
         key={chat}
         baseUrl={API_URL}
         createRun={createRun}
@@ -56,7 +58,7 @@ export function App() {
         speak={speak}
         listen={speechListen}
         stopListening={speechStop}
-      />}
+      /></div>
     </main>
   )
 }

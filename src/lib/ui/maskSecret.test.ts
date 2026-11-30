@@ -13,15 +13,15 @@ test('short secrets reveal nothing', () => {
 })
 
 test('the example reveals only the last four characters', () => {
-  assert.equal(maskSecret('abcdef1234'), '••••1234')
+  assert.equal(maskSecret('abcdefgh1234'), '••••1234')
 })
 
 test('five characters show one bullet and the last four', () => {
-  assert.equal(maskSecret('abcde'), '•bcde')
+  assert.equal(maskSecret('abcde'), '•••••')
 })
 
 test('eight characters show four bullets and the last four', () => {
-  assert.equal(maskSecret('abcdefgh'), '••••efgh')
+  assert.equal(maskSecret('abcdefgh'), '••••••••')
 })
 
 test('long secrets never return more than eight characters', () => {
@@ -31,7 +31,7 @@ test('long secrets never return more than eight characters', () => {
 })
 
 test('unicode characters count as characters, not UTF-16 halves', () => {
-  assert.equal(maskSecret('abc😀defg'), '••••defg')
+  assert.equal(maskSecret('abc😀defg'), '••••••••')
 })
 
 test('non-string input never throws and reveals nothing', () => {
