@@ -23,3 +23,7 @@ test("empty input returns a question mark", () => {
 test("extra whitespace is ignored", () => {
   assert.equal(initials("Ada  \t Lovelace"), "AL");
 });
+
+test("digits are kept in initials", () => {
+  assert.equal(initials("2nd Floor"), "2F");
+});

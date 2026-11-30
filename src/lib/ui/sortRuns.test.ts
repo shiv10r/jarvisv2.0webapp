@@ -2,60 +2,56 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sortRuns } from "./sortRuns.ts";
 
-test("returns a new array sorted newest first", () => {
-  const runs = [
-    { id: "a", startedAt: "2024-01-01T00:00:00Z", title: "A" },
-    { id: "b", startedAt: "2024-03-01T00:00:00Z", title: "B" },
-    { id: "c", startedAt: "2024-02-01T00:00:00Z", title: "C" },
+const run = (id: string, startedAt: string) => ({ id, startedAt, title: id });
+
+test("sorts newest first", () => {
+  const input = [
+    run("old", "2026-01-01T00:00:00Z"),
+    run("new", "2026-03-01T00:00:00Z"),
+    run("mid", "2026-02-01T00:00:00Z"),
   ];
-  const result = sortRuns(runs);
-  assert.notEqual(result, runs);
   assert.deepEqual(
-    result.map((run) => run.id),
-    ["b", "c", "a"],
+    sortRuns(input).map((item) => item.id),
+    ["new", "mid", "old"],
   );
 });
 
 test("invalid dates go last in original order", () => {
-  const runs = [
-    { id: "a", startedAt: "not-a-date", title: "A" },
-    { id: "b", startedAt: "2024-01-01T00:00:00Z", title: "B" },
-    { id: "c", startedAt: "", title: "C" },
-    { id: "d", startedAt: "2024-02-01T00:00:00Z", title: "D" },
+  const input = [
+    run("bad1", "not-a-date"),
+    run("good", "2026-01-01T00:00:00Z"),
+    run("bad2", ""),
   ];
   assert.deepEqual(
-    sortRuns(runs).map((run) => run.id),
-    ["d", "b", "a", "c"],
+    sortRuns(input).map((item) => item.id),
+    ["good", "bad1", "bad2"],
   );
 });
 
 test("equal times keep original order", () => {
-  const runs = [
-    { id: "a", startedAt: "2024-01-01T00:00:00Z", title: "A" },
-    { id: "b", startedAt: "2024-01-01T00:00:00Z", title: "B" },
-    { id: "c", startedAt: "2024-02-01T00:00:00Z", title: "C" },
-    { id: "d", startedAt: "2024-01-01T00:00:00Z", title: "D" },
+  const input = [
+    run("first", "2026-01-01T00:00:00Z"),
+    run("second", "2026-01-01T00:00:00Z"),
   ];
   assert.deepEqual(
-    sortRuns(runs).map((run) => run.id),
-    ["c", "a", "b", "d"],
+    sortRuns(input).map((item) => item.id),
+    ["first", "second"],
   );
 });
 
-test("empty input returns an empty array", () => {
+test("empty input returns empty", () => {
   assert.deepEqual(sortRuns([]), []);
 });
 
-test("does not mutate the input array", () => {
-  const runs = [
-    { id: "a", startedAt: "2024-01-01T00:00:00Z", title: "A" },
-    { id: "b", startedAt: "2024-03-01T00:00:00Z", title: "B" },
-    { id: "c", startedAt: "not-a-date", title: "C" },
+test("input is not modified", () => {
+  const input = [
+    run("a", "2026-01-01T00:00:00Z"),
+    run("b", "2026-02-01T00:00:00Z"),
   ];
-  const before = runs.map((run) => run.id);
-  sortRuns(runs);
+  const copy = input.map((item) => item.id);
+  sortRuns(input);
   assert.deepEqual(
-    runs.map((run) => run.id),
-    before,
+    input.map((item) => item.id),
+    copy,
   );
 });

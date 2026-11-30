@@ -33,3 +33,9 @@ test("objects keep their identity in groups", () => {
   assert.equal(result.get(1)?.[0], first);
   assert.equal(result.get(2)?.[0], second);
 });
+
+test("a __proto__ key does not pollute the map", () => {
+  const result = groupBy(["x"], () => "__proto__");
+  assert.equal(result.size, 1);
+  assert.deepEqual(result.get("__proto__"), ["x"]);
+});

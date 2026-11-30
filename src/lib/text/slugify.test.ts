@@ -24,3 +24,7 @@ test("letters and digits are kept", () => {
 test("unicode letters are kept", () => {
   assert.equal(slugify("हो गया"), "हो-गया");
 });
+
+test("dashes and ellipsis each become one dash", () => {
+  assert.equal(slugify("A—B…C"), "a-b-c");
+});
