@@ -25,6 +25,34 @@ export function getDeviceId(): string {
   } catch { return 'web_unsaved' }
 }
 
+const CONVERSATION_KEY = 'jarvis.conversation'
+let memoryConversation = '' // used only when session storage is blocked
+
+function newConversationId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  return 'c_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** One id per browser tab: runs that share it share the assistant's short-term memory. */
+export function getConversationId(): string {
+  try {
+    const existing = sessionStorage.getItem(CONVERSATION_KEY)
+    if (existing) return existing
+    const id = newConversationId()
+    sessionStorage.setItem(CONVERSATION_KEY, id)
+    return id
+  } catch {
+    if (!memoryConversation) memoryConversation = newConversationId()
+    return memoryConversation
+  }
+}
+
+/** "New chat": the next request starts with a fresh memory. */
+export function resetConversation(): void {
+  memoryConversation = ''
+  try { sessionStorage.removeItem(CONVERSATION_KEY) } catch { /* nothing stored */ }
+}
+
 const SECRET_KEY = 'jarvis.devicesecret'
 
 /** The per-device secret the owner configured on the server for this browser's device id. Optional; without it the device stays untrusted. */

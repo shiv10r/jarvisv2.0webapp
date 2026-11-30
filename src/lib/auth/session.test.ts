@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { authHeaders, getDeviceId, getDeviceSecret, getToken, setDeviceSecret, setToken } from './session'
+import { authHeaders, getConversationId, getDeviceId, getDeviceSecret, getToken, resetConversation, setDeviceSecret, setToken } from './session'
 
 describe('session', () => {
   beforeEach(() => localStorage.clear())
@@ -32,6 +32,23 @@ describe('session', () => {
     expect(authHeaders('t')['X-Device-Secret']).toBe('s3cret')
     setDeviceSecret('')
     expect(authHeaders('t')['X-Device-Secret']).toBeUndefined()
+  })
+
+  it('keeps one conversation id per tab until a new chat starts', () => {
+    sessionStorage.clear()
+    const a = getConversationId()
+    expect(a).toMatch(/^c_[0-9a-f]{24}$/)
+    expect(getConversationId()).toBe(a)
+    resetConversation()
+    expect(getConversationId()).not.toBe(a)
+  })
+
+  it('still gives a stable id when session storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    resetConversation()
+    const a = getConversationId()
+    expect(getConversationId()).toBe(a)
   })
 
   it('no token means no Authorization header', () => {

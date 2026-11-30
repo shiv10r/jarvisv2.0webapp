@@ -1,7 +1,7 @@
 // App only wires things up (CLAUDE.md rule 9). Features live in src/features, logic in src/lib.
 import { useState } from 'react'
 import { LoginPanel } from '../features/auth/LoginPanel'
-import { getToken, setToken } from '../lib/auth/session'
+import { getToken, resetConversation, setToken } from '../lib/auth/session'
 import { RunView } from '../features/run/RunView'
 import { WakeBanner } from '../features/run/WakeBanner'
 import { AppHeader } from '../features/shell/AppHeader'
@@ -9,7 +9,7 @@ import { ModePills } from '../features/shell/ModePills'
 import { useTheme } from '../features/shell/useTheme'
 import { createRun } from '../lib/api/client'
 import { connectHub } from '../lib/realtime/hubClient'
-import { canListen, listen, speak } from '../lib/voice/browserSpeech'
+import { canListen, listen, speak, stopSpeaking } from '../lib/voice/browserSpeech'
 import type { Mode } from '../features/shell/modeStore'
 
 const API_URL: string = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_API_URL ?? 'http://localhost:5080'
@@ -19,14 +19,16 @@ export function App() {
   const [mode, setMode] = useState<Mode>('ask')
   const [token, setTokenState] = useState(getToken)
   const changeToken = (t: string) => { setToken(t); setTokenState(t) }
+  const [chat, setChat] = useState(0)
+  const newChat = () => { resetConversation(); stopSpeaking(); setChat((n) => n + 1) } // a new key remounts the run screen, clearing it
   return (
     <main>
-      <AppHeader resolvedTheme={theme.resolved} onToggleTheme={() => theme.setChoice(theme.resolved === 'dark' ? 'light' : 'dark')}>
+      <AppHeader resolvedTheme={theme.resolved} onToggleTheme={() => theme.setChoice(theme.resolved === 'dark' ? 'light' : 'dark')} onNewChat={newChat}>
         <LoginPanel token={token} onChange={changeToken} />
       </AppHeader>
       <WakeBanner baseUrl={API_URL} />
       <ModePills allowedModes={['ask']} current={mode} onSelect={setMode} onRequestUpgrade={setMode} />
-      <RunView baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : undefined} />
+      <RunView key={chat} baseUrl={API_URL} createRun={createRun} connect={connectHub} speak={speak} listen={canListen() ? listen : undefined} />
     </main>
   )
 }

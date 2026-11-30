@@ -1,4 +1,4 @@
-import { authHeaders } from '../auth/session'
+import { authHeaders, getConversationId } from '../auth/session'
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
@@ -11,7 +11,7 @@ export async function createRun(baseUrl: string, text: string, fetchImpl: typeof
     res = await fetchImpl(`${baseUrl}/api/v1/runs`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'Idempotency-Key': crypto.randomUUID(), ...authHeaders() },
-      body: JSON.stringify({ mode: 'ask', input: { kind: 'text', text } }),
+      body: JSON.stringify({ mode: 'ask', input: { kind: 'text', text }, conversationId: getConversationId() }),
     })
   } catch {
     throw new ApiError(`Can't reach Jarvis at ${baseUrl}. Is the API running?`, 0)

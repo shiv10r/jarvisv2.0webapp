@@ -26,6 +26,21 @@ describe('AppHeader', () => {
     light.unmount()
   })
 
+  it('shows New chat only when it can start one, and clicking it asks for a new chat', () => {
+    const none = mount('dark')
+    expect(none.el.querySelector('[data-role="new-chat"]')).toBeNull()
+    none.unmount()
+    const onNew = vi.fn()
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = createRoot(el)
+    act(() => root.render(<AppHeader resolvedTheme="dark" onToggleTheme={() => {}} onNewChat={onNew} />))
+    act(() => el.querySelector<HTMLButtonElement>('[data-role="new-chat"]')!.click())
+    expect(onNew).toHaveBeenCalledTimes(1)
+    act(() => root.unmount())
+    el.remove()
+  })
+
   it('clicking the switch asks for a theme change', () => {
     const t = mount('dark')
     act(() => t.el.querySelector<HTMLButtonElement>('button[aria-label="Toggle theme"]')!.click())
