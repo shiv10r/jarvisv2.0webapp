@@ -41,6 +41,21 @@ describe('LoginPanel', () => {
     t.unmount()
   })
 
+  it('stores the optional device secret, trimmed, in a password field', () => {
+    localStorage.clear()
+    const t = mount('')
+    act(() => t.q('[data-role="login-open"]')!.click())
+    const secret = t.q('[data-role="device-secret"]') as HTMLInputElement
+    expect(secret.type).toBe('password')
+    typeInto(t.q('[data-role="token"]') as HTMLInputElement, 'tok')
+    typeInto(secret, '  dev-s3cret ')
+    act(() => { t.q('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
+    expect(localStorage.getItem('jarvis.devicesecret')).toBe('dev-s3cret')
+    expect(t.onChange).toHaveBeenCalledWith('tok')
+    t.unmount()
+    localStorage.clear()
+  })
+
   it('does not show or keep the saved token in the page', () => {
     const t = mount('super-secret-token')
     act(() => t.q('[data-role="login-open"]')!.click())
