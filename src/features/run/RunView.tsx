@@ -27,6 +27,10 @@ export type RunViewProps = {
   stopListening?: () => void
   /** Told whenever an approval starts or stops waiting, so the app can point there from other pages. */
   onNeedsOk?: (waiting: boolean) => void
+  /** Opens the project view (files, code, live app). */
+  onOpenProject?: () => void
+  /** Called when a run finished after writing files, so the project view can refresh. */
+  onFilesChanged?: () => void
 }
 
 const ERRORS: Record<string, string> = {
@@ -48,7 +52,7 @@ function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState
   return state.voice === 'speaking' ? 'speaking' : 'idle'
 }
 
-export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk }: RunViewProps) {
+export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk, onOpenProject, onFilesChanged }: RunViewProps) {
   const [state, dispatch] = useReducer(reducer, initialRunState)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -63,6 +67,8 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     if (state.spoken && speak && spokenFor.current !== state.spoken && state.status === 'succeeded') { spokenFor.current = state.spoken; speak(state.spoken) }
   }, [state.spoken, state.status, speak])
   useEffect(() => () => { void hub.current?.close() }, [])
+  const wroteFiles = state.tools.some((t) => t.tool === 'fs.write' && t.phase === 'done')
+  useEffect(() => { if (wroteFiles && state.status === 'succeeded') onFilesChanged?.() }, [wroteFiles, state.status, onFilesChanged])
   const waiting = !!state.approval
   useEffect(() => { onNeedsOk?.(waiting); return () => onNeedsOk?.(false) }, [waiting, onNeedsOk])
   // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.
@@ -174,7 +180,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       </div>
 
       <div className={styles.side}>
-        <PreviewLinks baseUrl={baseUrl} tools={state.tools} />
+        <PreviewLinks baseUrl={baseUrl} tools={state.tools} onOpenProject={onOpenProject} />
         {(state.status === 'succeeded' || state.status === 'failed') && runId.current && (
           <FeedbackBar key={runId.current} send={(rating, note) => sendFeedback(baseUrl, runId.current!, rating, note)} />
         )}

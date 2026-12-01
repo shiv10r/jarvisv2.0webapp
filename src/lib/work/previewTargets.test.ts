@@ -28,3 +28,14 @@ test('no summary and an empty list give nothing; at most five are offered', () =
 test('the preview address encodes each segment and trims a trailing slash on the base', () => {
   assert.equal(previewUrl('http://localhost:5081/', 'my app/index.html'), 'http://localhost:5081/preview/my%20app/index.html')
 })
+
+test('a changed script or stylesheet offers the page in its folder (the owner changed app.js and saw no button)', () => {
+  assert.deepEqual(previewTargets([w('wrote 900 bytes to app.js'), w('wrote 187 bytes to README.md')]), ['index.html'])
+  assert.deepEqual(previewTargets([w('wrote 900 bytes to live-dash/app.js')]), ['live-dash/index.html'])
+  assert.deepEqual(previewTargets([w('wrote 10 bytes to a/style.css'), w('wrote 10 bytes to a/index.html')]), ['a/index.html'])
+  assert.deepEqual(previewTargets([w('wrote 187 bytes to README.md'), w('wrote 5 bytes to data.json')]), [])
+})
+
+test('the advice line after the path never becomes part of the path', () => {
+  assert.deepEqual(previewTargets([w('wrote 5 bytes to a/app.js\nWARNING: style strings crash React')]), ['a/index.html'])
+})

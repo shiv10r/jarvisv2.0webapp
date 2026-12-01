@@ -12,8 +12,8 @@ function mount(tools: Array<{ tool: string; phase: string; summary?: string }>) 
   return el
 }
 
-it('shows nothing until a page was built', () => {
-  expect(mount([{ tool: 'fs.write', phase: 'done', summary: 'wrote 5 bytes to a/app.js' }]).querySelector('[data-role="preview"]')).toBeNull()
+it('shows nothing until a web file was written', () => {
+  expect(mount([{ tool: 'fs.write', phase: 'done', summary: 'wrote 5 bytes to notes/README.md' }]).querySelector('[data-role="preview"]')).toBeNull()
 })
 
 it('offers a new-tab button for each built page', () => {
