@@ -19,7 +19,7 @@ const click = async (el: Element, text: string) => {
 }
 
 it('lists paired computers and shows a new pairing code once', async () => {
-  const el = await mount({ list: async () => [runner], create: async () => ({ code: '482913', expiresAt: '2026-11-30T12:00:00Z' }), revoke: vi.fn() })
+  const el = await mount({ list: async () => [runner], create: async () => ({ code: '482913', expiresAt: new Date(Date.now() + 600_000).toISOString() }), revoke: vi.fn() })
   expect(el.textContent).toContain('owner-pc · windows · online')
   await click(el, 'Pair a new computer')
   expect(el.querySelector('[data-role="code"]')?.textContent).toContain('482913')
