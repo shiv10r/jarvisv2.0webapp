@@ -1,6 +1,6 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import type { RunEvent } from '../run/runState'
-import { authHeaders, getToken } from '../auth/session'
+import { authHeaders, getToken } from '../auth/session.ts'
 
 /** What proves an approval: a tap, a tap with the typed count, or the owner PIN. The server checks it; the browser only carries it. */
 export type ApprovalProof = { method: 'tap'; spokenCount?: number } | { method: 'pin'; pin: string }
