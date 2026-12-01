@@ -1,0 +1,144 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--focus-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--fg-muted);
+}
+
+.file {
+  overflow: hidden;
+  border: var(--focus-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.header:hover {
+  background: var(--surface-hover);
+}
+
+.header:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.added {
+  color: var(--ok);
+}
+
+.removed {
+  color: var(--blocked);
+}
+
+.hunks {
+  display: flex;
+  flex-direction: column;
+  border-top: var(--focus-width) solid var(--line);
+}
+
+.hunk {
+  display: flex;
+  flex-direction: column;
+}
+
+.hunk + .hunk {
+  border-top: var(--focus-width) solid var(--line);
+}
+
+.hunkHeader {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent-soft);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+}
+
+.line {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  white-space: pre;
+}
+
+.marker {
+  flex: none;
+  width: var(--space-3);
+  color: var(--fg-faint);
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+.add {
+  background: var(--ok-soft);
+}
+
+.add .marker {
+  color: var(--ok);
+}
+
+.del {
+  background: var(--blocked-soft);
+}
+
+.del .marker {
+  color: var(--blocked);
+}
+
+.ctx {
+  color: var(--fg-muted);
+}
