@@ -1,5 +1,6 @@
 // Speech through the browser's own engines: no key, no package. Both degrade quietly where the browser has no support.
 import { createSpeechQueue, type SpeechEngine } from './speechQueue.ts'
+import { pickVoice } from './pickVoice.ts'
 
 const hasSpeech = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -8,6 +9,9 @@ export const browserEngine: SpeechEngine = {
   speak(text, onEnd) {
     if (!hasSpeech()) { onEnd(); return }
     const u = new SpeechSynthesisUtterance(text)
+    const lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US'
+    const voice = pickVoice(window.speechSynthesis.getVoices(), lang) // the most natural voice this browser has (free)
+    if (voice) { u.voice = voice; u.lang = voice.lang }
     u.onend = onEnd
     u.onerror = onEnd // a failed sentence must not stall the rest
     window.speechSynthesis.speak(u)
