@@ -2,6 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { auditSummary } from './auditSummary.ts'
 
+test('the policy word require_approval reads as asked', () => {
+  assert.equal(auditSummary({ tool: 'fs.delete', decision: 'require_approval', tier: 'T2' }), 'Asked about fs.delete (T2)')
+})
+
 test('allow, deny and ask name the tool and tier', () => {
   assert.equal(auditSummary({ tool: 'fs.list', decision: 'allow', tier: 'T1' }), 'Allowed fs.list (T1)')
   assert.equal(auditSummary({ tool: 'fs.write', decision: 'deny', tier: 'T2' }), 'Blocked fs.write (T2)')

@@ -10,7 +10,7 @@ export function auditSummary(e: { tool?: string; decision?: string; tier?: strin
 
   if (decision === 'allow') return `Allowed ${name}${suffix}`
   if (decision === 'deny') return `Blocked ${name}${suffix}`
-  if (decision === 'ask') return `Asked about ${name}${suffix}`
+  if (decision === 'ask' || decision === 'require_approval') return `Asked about ${name}${suffix}`
   return `Recorded ${name}${suffix}`
 }
 
