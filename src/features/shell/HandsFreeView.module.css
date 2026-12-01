@@ -1,0 +1,65 @@
+.root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  text-align: center;
+}
+
+.caption {
+  max-width: 90vw;
+  margin: 0;
+  font-size: calc(var(--text-xl) + var(--space-1));
+  line-height: var(--lh-xl);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.ellipsis {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--focus-width) solid var(--confirm);
+  border-radius: var(--radius-md);
+  background: var(--confirm-soft);
+  color: var(--confirm);
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+}
+
+.exit {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-5);
+  border: var(--focus-width) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.exit:hover {
+  background: var(--surface-hover);
+}
+
+.exit:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
