@@ -43,7 +43,7 @@ export function HistoryView({ baseUrl, list = listRuns, audit = listAudit, now =
   // groupRunsByDay buckets by UTC day; shifting by the local offset makes the buckets local days.
   const shift = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000)
   const groups = groupRunsByDay(runs.map((r) => { const t = new Date(r.createdAt); return { id: r.id, startedAt: Number.isNaN(t.getTime()) ? r.createdAt : shift(t).toISOString(), title: r.title } }), shift(now()))
-  const normalized = rows.map((r) => ({ at: r.at, decision: r.decision ?? '', tool: r.tool ?? '', row: r }))
+  const normalized = rows.map((r) => ({ at: r.at, decision: r.decision === 'require_approval' ? 'ask' : r.decision ?? '', tool: r.tool ?? '', row: r }))
   const shown = filterAudit(normalized, { decision: decision || undefined, tool: tool || undefined, limit: 100 }) as typeof normalized
 
   return (

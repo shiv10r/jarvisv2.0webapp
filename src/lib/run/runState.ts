@@ -1,7 +1,7 @@
 // Turns the server's event stream (agent-events.md) into what the screen shows. Pure: never changes its input, ignores replays.
 
 export type ToolItem = { callId: string; tool: string; tier?: string; phase: 'running' | 'done' | 'failed' | 'denied'; summary?: string }
-export type Approval = { approvalId: string; nonce: string; title: string; spoken: string; tool?: string; args?: string; kind?: string }
+export type Approval = { approvalId: string; nonce: string; title: string; spoken: string; tool?: string; args?: string; plan?: string; kind?: string }
 export type RunStatus = 'idle' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
 export type Voice = 'idle' | 'listening' | 'thinking' | 'speaking' | 'needs_confirm'
 
@@ -54,7 +54,7 @@ export function reduceRun(state: RunState, e: RunEvent): RunState {
       const nonce = str(d.nonce)
       if (!id || !nonce) return s
       const preview = (d.preview ?? {}) as Record<string, unknown>
-      return { ...s, approval: { approvalId: id, nonce, title: str(d.title) ?? 'Allow this action?', spoken: str(d.spoken) ?? '', tool: str(preview.tool), args: str(preview.args), kind: str(d.kind) } }
+      return { ...s, approval: { approvalId: id, nonce, title: str(d.title) ?? 'Allow this action?', spoken: str(d.spoken) ?? '', tool: str(preview.tool), args: str(preview.args), plan: str(preview.plan), kind: str(d.kind) } }
     }
     case 'approval.resolved':
       return s.approval && s.approval.approvalId === str(d.approvalId) ? { ...s, approval: null } : s

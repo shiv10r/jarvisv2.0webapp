@@ -7,7 +7,7 @@ import styles from './ApprovalCard.module.css'
 export type ApprovalCardProps = {
   approval: Approval
   /** Called with the proof the approval kind asks for: nothing for a tap, a PIN, or the typed count. */
-  onApprove: (proof?: ApprovalProof, forApprovalId?: string) => void
+  onApprove: (proof: ApprovalProof | undefined, forApprovalId: string) => void
   onDeny: () => void
   /** Talking is available, so the card may say what can be said. */
   canSpeak?: boolean
@@ -18,7 +18,7 @@ export type ApprovalCardProps = {
  * (a write shows the file and the new lines), so the person sees the change before approving. Approve is the one primary action.
  */
 export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: ApprovalCardProps) {
-  const lines = previewLines(approval.tool, approval.args)
+  const lines = previewLines(approval.tool, approval.plan ?? approval.args) // a test run shows its real plan; the signed arguments stay in `args`
   const needsPin = approval.kind === 'pin' || approval.kind === 'pin_second_device'
   const needsCount = approval.kind === 'tap_count'
   const [secret, setSecret] = useState('')
@@ -44,7 +44,7 @@ export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: Approval
           ))}
         </pre>
       )}
-      {canSpeak && <p className={styles.hint}>{approval.kind === 'tap_voice' ? 'Or say "confirm" or "cancel".' : 'Or say "cancel". Approving needs a tap.'}</p>}
+      {canSpeak && <p className={styles.hint}>{approval.kind === 'tap_voice' ? 'Or say "confirm" or "cancel".' : needsPin ? 'Or say "cancel". Approving needs your PIN.' : needsCount ? 'Or say "cancel". Approving needs the number and a tap.' : 'Or say "cancel". Approving needs a tap.'}</p>}
       {needsPin && (
         <label className={styles.field}>Owner PIN
           <input type="password" inputMode="numeric" autoComplete="off" data-role="pin" value={secret} onChange={(e) => setSecret(e.target.value.replace(/[^0-9]/g, '').slice(0, 12))} />

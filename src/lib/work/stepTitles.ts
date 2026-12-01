@@ -6,6 +6,7 @@ const TITLES: Record<string, string> = {
   'fs.search': 'Searching the files',
   'docs.search': 'Searching the documents',
   'fs.write': 'Writing a file',
+  'code.test': 'Running the tests',
 }
 
 /** "Listing the files" for fs.list; a calm generic title for tools without one; outside tools are labelled as outside. */
@@ -60,6 +61,14 @@ export function approvalSentence(tool: string | undefined, args: string | undefi
       if (shown.length > 0 && shown.length < 120 && !shown.includes('\n')) return `I would like to write the file ${shown}.`
     } catch { /* fall through */ }
     return 'I would like to write a file.'
+  }
+  if (tool === 'code.test') {
+    try {
+      const a = JSON.parse(args ?? '{}') as { kind?: unknown }
+      const what = a.kind === 'dotnet_test' ? 'dotnet test' : a.kind === 'npm_test' ? 'npm test' : a.kind === 'node_test' ? 'node --test' : ''
+      if (what) return `I would like to run the project's tests (${what}). This runs the project's own scripts on your computer, not in a sandbox.`
+    } catch { /* fall through */ }
+    return `I would like to run the project's tests. This runs the project's own scripts on your computer, not in a sandbox.`
   }
   if (tool?.startsWith('mcp.')) return 'I would like to use a tool from an outside server. Please check what I am sending.'
   return 'I would like to do one thing that changes something. Please check it first.'

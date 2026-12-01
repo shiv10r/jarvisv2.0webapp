@@ -19,7 +19,7 @@ const click = async (el: Element, text: string) => {
 }
 
 it('lists paired computers and shows a new pairing code once', async () => {
-  const el = await mount({ list: async () => [runner], create: async () => ({ code: '482913', expiresAt: '2026-11-30T12:00:00Z' }), revoke: vi.fn() })
+  const el = await mount({ list: async () => [runner], create: async () => ({ code: '482913', expiresAt: new Date(Date.now() + 600_000).toISOString() }), revoke: vi.fn() })
   expect(el.textContent).toContain('owner-pc · windows · online')
   await click(el, 'Pair a new computer')
   expect(el.querySelector('[data-role="code"]')?.textContent).toContain('482913')
@@ -52,4 +52,17 @@ it('with the default api it asks the server for runners once, not on every rende
     await act(async () => { await new Promise((r) => setTimeout(r, 30)) })
     expect(calls.filter((u) => u.endsWith('/api/v1/runners')).length).toBe(1)
   } finally { globalThis.fetch = real }
+})
+
+it('removes the pairing code from the screen when it expires', async () => {
+  vi.useFakeTimers()
+  try {
+    const expiresAt = new Date(Date.now() + 60_000).toISOString()
+    const el = await mount({ list: async () => [], create: async () => ({ code: '482913', expiresAt }), revoke: vi.fn() })
+    await click(el, 'Pair a new computer')
+    expect(el.querySelector('[data-role="code"]')).not.toBeNull()
+    await act(async () => { vi.advanceTimersByTime(61_000) })
+    expect(el.querySelector('[data-role="code"]')).toBeNull()
+    expect(el.textContent).toContain('expired')
+  } finally { vi.useRealTimers() }
 })

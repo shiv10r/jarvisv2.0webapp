@@ -33,3 +33,17 @@ it('shows a clear message when loading fails and when there are no runs', async 
   const empty = await mount(async () => ({ items: [], nextCursor: null }), async () => ({ items: [], nextCursor: null }))
   expect(empty.el.textContent).toContain('No runs yet')
 })
+
+it('a require_approval row reads as asked and is found by the Asked filter', async () => {
+  const rows = { items: [{ id: 'y', at: '2026-11-30T10:00:02Z', kind: 'tool_call', tool: 'fs.delete', tier: 'T2', decision: 'require_approval', summary: 's' }], nextCursor: null }
+  const { el, root } = await mount(async () => runs, async () => rows)
+  await act(async () => { (el.querySelectorAll('[role="tab"]')[1] as HTMLElement).click() })
+  expect(el.textContent).toContain('Asked about fs.delete (T2)')
+  const select = el.querySelector('select') as HTMLSelectElement
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, 'ask')
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(el.textContent).toContain('Asked about fs.delete (T2)')
+  act(() => root.unmount())
+})
