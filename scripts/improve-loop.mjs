@@ -127,6 +127,17 @@ const TASKS = [
     },
   },
   {
+    id: 'news',
+    prompt: 'What is the latest news about artificial intelligence? Give me two headlines and where they come from.',
+    async check(r) {
+      const used = r.calls.filter((c) => c.tool.startsWith('web.'))
+      return [noError(r), shortAnswer(r), spokenOk(r),
+        { name: 'searched the web (web.search worked)', pass: used.some((c) => c.tool === 'web.search' && c.ok), detail: r.calls.map((c) => `${c.tool}:${c.ok}`).join(' ') || 'no tools' },
+        { name: 'wrote no files and needed no approval', pass: !r.calls.some((c) => c.tool === 'fs.write') && r.approvals === 0, detail: `${r.approvals} approvals` },
+        { name: 'the answer names a source (a site or outlet)', pass: /\.(com|org|net|co|uk|io|in)\b|\(|according to|reported by|via /i.test(r.markdown), detail: r.markdown.slice(0, 100) }]
+    },
+  },
+  {
     id: 'list',
     prompt: 'What is in my workspace? Tell me in one sentence.',
     async check(r) {
