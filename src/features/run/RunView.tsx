@@ -5,6 +5,7 @@ import styles from './RunView.module.css'
 import { VoiceOrb, type OrbState } from '../../design/VoiceOrb'
 import type { ApprovalProof } from '../../lib/realtime/hubClient'
 import { ApprovalCard } from '../approval/ApprovalCard'
+import { PreviewLinks } from './PreviewLinks'
 import { Timeline } from '../timeline/Timeline'
 import { TalkBar } from '../talk/TalkBar'
 import { Suggestions } from './Suggestions'
@@ -171,6 +172,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       </div>
 
       <div className={styles.side}>
+        <PreviewLinks baseUrl={baseUrl} tools={state.tools} />
         <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
         {state.approval && (
           <div ref={approvalRef} className={styles.approval}>

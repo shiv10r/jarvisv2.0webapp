@@ -8,7 +8,7 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.lib.json",
     "test": "vitest run && npm run test:node",
-    "test:node": "node --test src/lib/stats.test.ts src/lib/redact.test.ts src/lib/voice/pickVoice.test.ts src/lib/voice/sentences.test.ts src/lib/voice/speechQueue.test.ts src/lib/voice/serverSpeech.test.ts src/lib/voice/transcribe.test.ts src/lib/voice/recorder.test.ts src/lib/voice/speakable.test.ts src/lib/voice/commands.test.ts src/lib/work/stepTitles.test.ts src/lib/work/stripAnsi.test.ts src/lib/work/format.test.ts src/lib/work/dryRunSummary.test.ts src/lib/work/runReducer.test.ts src/lib/api/backendWake.test.ts src/lib/ui/*.test.ts scripts/fixtures-sync.test.mjs scripts/gallery-index.test.mjs scripts/check-limits.test.mjs"
+    "test:node": "node --test src/lib/stats.test.ts src/lib/redact.test.ts src/lib/voice/pickVoice.test.ts src/lib/work/previewTargets.test.ts src/lib/voice/sentences.test.ts src/lib/voice/speechQueue.test.ts src/lib/voice/serverSpeech.test.ts src/lib/voice/transcribe.test.ts src/lib/voice/recorder.test.ts src/lib/voice/speakable.test.ts src/lib/voice/commands.test.ts src/lib/work/stepTitles.test.ts src/lib/work/stripAnsi.test.ts src/lib/work/format.test.ts src/lib/work/dryRunSummary.test.ts src/lib/work/runReducer.test.ts src/lib/api/backendWake.test.ts src/lib/ui/*.test.ts scripts/fixtures-sync.test.mjs scripts/gallery-index.test.mjs scripts/check-limits.test.mjs"
   },
   "dependencies": {
     "@microsoft/signalr": "latest",
