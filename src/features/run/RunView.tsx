@@ -143,7 +143,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
 
   const decide = (verdict: 'approve' | 'deny', proof?: ApprovalProof, forApprovalId?: string) => {
     const a = state.approval
-    if (a && forApprovalId !== undefined && forApprovalId !== a.approvalId) { setProblem('A new approval appeared. Please read it and answer again.'); return } // a PIN or count typed for another approval is never sent
+    if (a && verdict === 'approve' && forApprovalId !== a.approvalId) { setProblem('A new approval appeared. Please read it and answer again.'); return } // a PIN or count typed for another approval is never sent
     if (a) void send(() => hub.current?.decide(runId.current!, a.approvalId, a.nonce, verdict, proof), 'I could not send that decision.')
   }
   const answer = state.final ?? (state.caption || null)

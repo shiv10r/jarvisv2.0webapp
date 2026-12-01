@@ -7,7 +7,7 @@ import styles from './ApprovalCard.module.css'
 export type ApprovalCardProps = {
   approval: Approval
   /** Called with the proof the approval kind asks for: nothing for a tap, a PIN, or the typed count. */
-  onApprove: (proof?: ApprovalProof, forApprovalId?: string) => void
+  onApprove: (proof: ApprovalProof | undefined, forApprovalId: string) => void
   onDeny: () => void
   /** Talking is available, so the card may say what can be said. */
   canSpeak?: boolean
