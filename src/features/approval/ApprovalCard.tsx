@@ -18,7 +18,7 @@ export type ApprovalCardProps = {
  * (a write shows the file and the new lines), so the person sees the change before approving. Approve is the one primary action.
  */
 export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: ApprovalCardProps) {
-  const lines = previewLines(approval.tool, approval.args)
+  const lines = previewLines(approval.tool, approval.plan ?? approval.args) // a test run shows its real plan; the signed arguments stay in `args`
   const needsPin = approval.kind === 'pin' || approval.kind === 'pin_second_device'
   const needsCount = approval.kind === 'tap_count'
   const [secret, setSecret] = useState('')
