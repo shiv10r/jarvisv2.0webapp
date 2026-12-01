@@ -44,7 +44,7 @@ export function ProjectView({ baseUrl, refreshKey = 0, api = defaultApi }: Proje
     } catch (e) { if (mine === seq.current) setError(e instanceof Error ? e.message : 'Could not load the project.') }
     finally { if (mine === seq.current) setLoading(false) }
   }, [api, baseUrl])
-  useEffect(() => { void load(); return () => { seq.current++ } }, [load, refreshKey])
+  useEffect(() => { void load() }, [load, refreshKey]) // a newer load makes an older one stale (seq); nothing else cancels a load, so loading can never get stuck
 
   useEffect(() => {
     if (!selected) { setFile(null); return }

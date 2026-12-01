@@ -68,7 +68,15 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   }, [state.spoken, state.status, speak])
   useEffect(() => () => { void hub.current?.close() }, [])
   const wroteFiles = state.tools.some((t) => t.tool === 'fs.write' && t.phase === 'done')
-  useEffect(() => { if (wroteFiles && state.status === 'succeeded') onFilesChanged?.() }, [wroteFiles, state.status, onFilesChanged])
+  // Told ONCE per run (the callback is read through a ref: a parent that passes a new function on every render must never make this fire again and again).
+  const filesChanged = useRef(onFilesChanged)
+  filesChanged.current = onFilesChanged
+  const reportedRun = useRef<string | null>(null)
+  useEffect(() => {
+    if (!wroteFiles || state.status !== 'succeeded' || reportedRun.current === runId.current) return
+    reportedRun.current = runId.current
+    filesChanged.current?.()
+  }, [wroteFiles, state.status])
   const waiting = !!state.approval
   useEffect(() => { onNeedsOk?.(waiting); return () => onNeedsOk?.(false) }, [waiting, onNeedsOk])
   // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.

@@ -46,3 +46,18 @@ it('refresh asks the server again', async () => {
   await act(async () => { t.q('project-refresh').click() })
   expect(t.list).toHaveBeenCalledTimes(2)
 })
+
+it('loading finishes even when the parent changes refreshKey while the first load is still running', async () => {
+  let release: (v: typeof entries) => void = () => {}
+  const slow = vi.fn().mockImplementationOnce(() => new Promise<typeof entries>((r) => { release = r })).mockResolvedValue(entries)
+  const read = vi.fn(async (_: string, p: string) => ({ path: p, text: files[p], binary: false }))
+  const el = document.createElement('div')
+  document.body.appendChild(el)
+  const root = createRoot(el)
+  const api = { list: slow, read } as never
+  await act(async () => { root.render(<ProjectView baseUrl="http://api" refreshKey={0} api={api} />) })
+  await act(async () => { root.render(<ProjectView baseUrl="http://api" refreshKey={1} api={api} />) })
+  await act(async () => { release(entries) })
+  expect(el.querySelector('[data-role="project-files"]')?.textContent).toContain('app.js')
+  expect((el.querySelector('[data-role="project-refresh"]') as HTMLButtonElement).disabled).toBe(false)
+})
