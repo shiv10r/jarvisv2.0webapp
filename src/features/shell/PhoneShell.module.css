@@ -1,0 +1,67 @@
+.phone {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--touch-min);
+  overflow-x: hidden;
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  gap: var(--space-3);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.phone[data-orientation='portrait'] {
+  grid-template-rows: auto 1fr auto auto auto;
+}
+
+.phone[data-orientation='landscape'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+}
+
+.top {
+  grid-column: 1 / -1;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.phone[data-orientation='landscape'] .center {
+  grid-column: 1;
+  grid-row: 2 / 4;
+}
+
+.chips {
+  min-width: 0;
+}
+
+.phone[data-orientation='landscape'] .chips {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.bottom {
+  min-height: var(--touch-min);
+}
+
+.phone[data-orientation='landscape'] .bottom {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.drawer {
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.phone[data-orientation='landscape'] .drawer {
+  grid-column: 2;
+  grid-row: 1 / 4;
+}
