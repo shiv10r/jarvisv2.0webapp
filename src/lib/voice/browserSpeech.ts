@@ -4,17 +4,36 @@ import { pickVoice } from './pickVoice.ts'
 
 const hasSpeech = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window
 
+// Browsers fill in their list of voices late: the first getVoices() call is often an EMPTY list, which used to mean "use the default (robotic) voice" for the first answer.
+// So the list is kept up to date from the "voiceschanged" event, and if it is still empty when something must be said, one short wait is made before giving up.
+let voices: SpeechSynthesisVoice[] = []
+let chosenName = ''
+const refreshVoices = (): void => { if (hasSpeech()) voices = window.speechSynthesis.getVoices() }
+if (hasSpeech()) {
+  refreshVoices()
+  window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices)
+}
+
+/** The name of the voice used for the last sentence ("" before anything was said): shown in Settings so a robotic voice can be diagnosed. */
+export const voiceInUse = (): string => chosenName || 'browser default'
+
+function sayWithBestVoice(text: string, onEnd: () => void, waited: boolean): void {
+  if (voices.length === 0) refreshVoices()
+  if (voices.length === 0 && !waited) { setTimeout(() => sayWithBestVoice(text, onEnd, true), 500); return }
+  const u = new SpeechSynthesisUtterance(text)
+  const lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US'
+  const voice = pickVoice(voices, lang) // the most natural voice this browser has (free)
+  if (voice) { u.voice = voice; u.lang = voice.lang; chosenName = voice.name }
+  u.onend = onEnd
+  u.onerror = onEnd // a failed sentence must not stall the rest
+  window.speechSynthesis.speak(u)
+}
+
 /** The browser's own voice: always there as a fallback, no key needed. */
 export const browserEngine: SpeechEngine = {
   speak(text, onEnd) {
     if (!hasSpeech()) { onEnd(); return }
-    const u = new SpeechSynthesisUtterance(text)
-    const lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US'
-    const voice = pickVoice(window.speechSynthesis.getVoices(), lang) // the most natural voice this browser has (free)
-    if (voice) { u.voice = voice; u.lang = voice.lang }
-    u.onend = onEnd
-    u.onerror = onEnd // a failed sentence must not stall the rest
-    window.speechSynthesis.speak(u)
+    sayWithBestVoice(text, onEnd, false)
   },
   cancel() { if (hasSpeech()) window.speechSynthesis.cancel() },
 }
