@@ -24,7 +24,7 @@ export function RunnersPanel({ baseUrl, api = defaultApi }: Props) {
       if (mine === seq.current) { setRunners(r); setError('') }
     } catch (e) { if (mine === seq.current) setError(e instanceof Error ? e.message : 'Could not load') }
   }, [baseUrl, api])
-  useEffect(() => { setCode(null); void load(); return () => { seq.current++ } }, [load, baseUrl])
+  useEffect(() => { setCode(null); setExpired(false); void load(); return () => { seq.current++ } }, [load, baseUrl])
 
   // The code is wiped from the screen the moment it expires, so a dead code is never read out to someone.
   useEffect(() => {

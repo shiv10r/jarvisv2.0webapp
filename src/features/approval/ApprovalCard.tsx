@@ -44,7 +44,7 @@ export function ApprovalCard({ approval, onApprove, onDeny, canSpeak }: Approval
           ))}
         </pre>
       )}
-      {canSpeak && <p className={styles.hint}>{approval.kind === 'tap_voice' ? 'Or say "confirm" or "cancel".' : 'Or say "cancel". Approving needs a tap.'}</p>}
+      {canSpeak && <p className={styles.hint}>{approval.kind === 'tap_voice' ? 'Or say "confirm" or "cancel".' : needsPin ? 'Or say "cancel". Approving needs your PIN.' : needsCount ? 'Or say "cancel". Approving needs the number and a tap.' : 'Or say "cancel". Approving needs a tap.'}</p>}
       {needsPin && (
         <label className={styles.field}>Owner PIN
           <input type="password" inputMode="numeric" autoComplete="off" data-role="pin" value={secret} onChange={(e) => setSecret(e.target.value.replace(/[^0-9]/g, '').slice(0, 12))} />
