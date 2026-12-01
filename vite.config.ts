@@ -17,6 +17,7 @@ export default defineConfig({
       'src/lib/run/**/*.test.ts',
       'src/lib/pwa/**/*.test.ts',
       'src/lib/api/client.test.ts',
+      'src/lib/voice/browserSpeech.test.ts',
     ],
   },
 })
