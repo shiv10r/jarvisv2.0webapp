@@ -1,0 +1,72 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--touch-min);
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.shell:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--topbar-h);
+  gap: var(--space-3);
+  border-bottom: var(--focus-width) solid var(--line);
+}
+
+.brand {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.owner {
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-4);
+  border: var(--focus-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.owner:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.shell[data-columns='2'] .columns {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.projects,
+.conversation,
+.work {
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.conversation,
+.work {
+  padding: var(--space-3);
+}
