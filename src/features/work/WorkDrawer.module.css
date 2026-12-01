@@ -1,0 +1,114 @@
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3) var(--space-4);
+  border-top: var(--focus-width) solid var(--line-strong);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--bg-raised);
+  color: var(--fg);
+  overflow: hidden;
+}
+
+.drawer[data-snap='peek'] {
+  max-height: var(--topbar-h);
+}
+
+.drawer[data-snap='half'] {
+  max-height: 50vh;
+}
+
+.drawer[data-snap='full'] {
+  height: 100vh;
+}
+
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.handle:focus-visible,
+.tab:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.grip {
+  width: var(--space-6);
+  height: var(--focus-width);
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+}
+
+.tab {
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: var(--focus-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--line-strong);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.panel {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font-size: var(--text-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 64rem) {
+  .drawer {
+    height: 100%;
+    max-height: none;
+    border-top: 0;
+    border-left: var(--focus-width) solid var(--line-strong);
+    border-radius: 0;
+  }
+}
