@@ -52,3 +52,10 @@ test('a huge write is cut before it is split, long lines are cut, and the previe
   assert.ok(lines.length <= 41 && lines.every((l) => l.text.length <= 260))
   assert.ok(lines.some((l) => l.text.includes('2000000 in all')))
 })
+
+test('running tests is titled plainly and the approval sentence says it is not a sandbox', () => {
+  assert.equal(stepTitle('code.test'), 'Running the tests')
+  assert.match(approvalSentence('code.test', '{"kind":"npm_test"}'), /npm test.*not in a sandbox/)
+  assert.match(approvalSentence('code.test', '{"kind":"rm -rf /"}'), /run the project's tests.*not in a sandbox/)
+  assert.match(approvalSentence('code.test', 'bad json'), /not in a sandbox/)
+})

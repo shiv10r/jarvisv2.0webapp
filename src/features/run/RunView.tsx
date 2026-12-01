@@ -22,6 +22,8 @@ export type RunViewProps = {
   listen?: () => Promise<string>
   /** Ends the current listening session when the person lets go of the talk button. */
   stopListening?: () => void
+  /** Told whenever an approval starts or stops waiting, so the app can point there from other pages. */
+  onNeedsOk?: (waiting: boolean) => void
 }
 
 const ERRORS: Record<string, string> = {
@@ -43,7 +45,7 @@ function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState
   return state.voice === 'speaking' ? 'speaking' : 'idle'
 }
 
-export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening }: RunViewProps) {
+export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk }: RunViewProps) {
   const [state, dispatch] = useReducer(reducer, initialRunState)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -58,6 +60,8 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     if (state.spoken && speak && spokenFor.current !== state.spoken && state.status === 'succeeded') { spokenFor.current = state.spoken; speak(state.spoken) }
   }, [state.spoken, state.status, speak])
   useEffect(() => () => { void hub.current?.close() }, [])
+  const waiting = !!state.approval
+  useEffect(() => { onNeedsOk?.(waiting); return () => onNeedsOk?.(false) }, [waiting, onNeedsOk])
   // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.
   const approvalRef = useRef<HTMLDivElement>(null)
   // Keyboard and screen-reader users are moved to the card too (the card itself, never the Approve button, so Approve is not the default).
@@ -139,7 +143,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
 
   const decide = (verdict: 'approve' | 'deny', proof?: ApprovalProof, forApprovalId?: string) => {
     const a = state.approval
-    if (a && forApprovalId !== undefined && forApprovalId !== a.approvalId) { setProblem('A new approval appeared. Please read it and answer again.'); return } // a PIN or count typed for another approval is never sent
+    if (a && verdict === 'approve' && forApprovalId !== a.approvalId) { setProblem('A new approval appeared. Please read it and answer again.'); return } // a PIN or count typed for another approval is never sent
     if (a) void send(() => hub.current?.decide(runId.current!, a.approvalId, a.nonce, verdict, proof), 'I could not send that decision.')
   }
   const answer = state.final ?? (state.caption || null)

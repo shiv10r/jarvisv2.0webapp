@@ -14,6 +14,7 @@ export function RunnersPanel({ baseUrl, api = defaultApi }: Props) {
   const [code, setCode] = useState<PairingCode | null>(null)
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [expired, setExpired] = useState(false)
   const seq = useRef(0)
 
   const load = useCallback(async () => {
@@ -23,9 +24,19 @@ export function RunnersPanel({ baseUrl, api = defaultApi }: Props) {
       if (mine === seq.current) { setRunners(r); setError('') }
     } catch (e) { if (mine === seq.current) setError(e instanceof Error ? e.message : 'Could not load') }
   }, [baseUrl, api])
-  useEffect(() => { setCode(null); void load(); return () => { seq.current++ } }, [load, baseUrl])
+  useEffect(() => { setCode(null); setExpired(false); void load(); return () => { seq.current++ } }, [load, baseUrl])
+
+  // The code is wiped from the screen the moment it expires, so a dead code is never read out to someone.
+  useEffect(() => {
+    if (!code) return
+    const ms = Date.parse(code.expiresAt) - Date.now()
+    if (Number.isNaN(ms)) return
+    const t = setTimeout(() => { setCode(null); setExpired(true) }, Math.min(Math.max(ms, 0), 2_147_483_647))
+    return () => clearTimeout(t)
+  }, [code])
 
   const pair = async () => {
+    setExpired(false)
     try { setCode(await api.create(baseUrl)); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Could not create a code') }
   }
   const forget = async (id: string) => {
@@ -50,6 +61,7 @@ export function RunnersPanel({ baseUrl, api = defaultApi }: Props) {
         ))}
       </ul>
       <button type="button" onClick={() => void pair()}>Pair a new computer</button>
+      {expired && <p role="status" className={styles.note}>That code expired. Pair again to get a new one.</p>}
       {code && (
         <p data-role="code" className={styles.code}>
           Type this code on the computer: <strong>{code.code}</strong>. It works once, until {Number.isNaN(Date.parse(code.expiresAt)) ? 'it expires' : new Date(code.expiresAt).toLocaleTimeString()}.
