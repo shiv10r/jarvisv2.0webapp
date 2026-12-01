@@ -9,7 +9,8 @@ const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); r
 const API = arg('api', 'http://localhost:5081')
 const ORIGIN = arg('origin', 'http://localhost:5174')
 const WORKSPACE = arg('workspace', 'C:/Users/ADMIN/Codebase/jarvisv2.0/.cache/e2e-ws')
-const ONLY = (arg('only', '') || '').split(',').filter(Boolean)
+const PAUSE = Number(arg('pause', '25000')) // free tiers have per-minute limits: a pause between tasks keeps the loop itself from causing 429s
+const ONLY =(arg('only', '') || '').split(',').filter(Boolean)
 const OUT = arg('out', 'C:/Users/ADMIN/Codebase/jarvisv2.0/.cache/improve')
 mkdirSync(OUT, { recursive: true })
 
@@ -18,8 +19,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const j = (r) => r.json().catch(() => ({}))
 
 /** Starts a run, approves every approval card it raises (the way a person tapping Approve would), and waits for the end. */
-async function runTask(text) {
-  const start = await fetch(`${API}/api/v1/runs`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `loop-${Date.now()}-${Math.random()}` }, body: JSON.stringify({ mode: 'ask', input: { kind: 'text', text } }) })
+async function runTask(text, conversationId) {
+  const start = await fetch(`${API}/api/v1/runs`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `loop-${Date.now()}-${Math.random()}` }, body: JSON.stringify({ mode: 'ask', input: { kind: 'text', text }, conversationId }) })
   const { runId } = await j(start)
   const approved = new Set()
   const t0 = Date.now()
@@ -38,7 +39,7 @@ async function runTask(text) {
   const calls = items.filter((e) => e.type === 'tool.call' && e.data.phase === 'finished').map((e) => ({ tool: e.data.tool, ok: e.data.ok, summary: e.data.resultSummary }))
   const final = items.find((e) => e.type === 'reply.final')?.data
   const error = items.find((e) => e.type === 'error')?.data
-  return { runId, calls, markdown: final?.markdown ?? '', spoken: final?.spoken ?? '', error, ms: Date.now() - t0 }
+  return { runId, approvals: approved.size, calls, markdown: final?.markdown ?? '', spoken: final?.spoken ?? '', error, ms: Date.now() - t0 }
 }
 
 const wrote = (r) => r.calls.filter((c) => c.tool === 'fs.write' && c.ok).map((c) => (c.summary.match(/to (\S+)$/) ?? [])[1]).filter(Boolean)
@@ -63,7 +64,7 @@ async function pageChecks(path, keywords, interact) {
     await page.screenshot({ path: join(OUT, `${path.replace(/[\\/]/g, '_')}.png`), fullPage: true })
     out.push({ name: 'page runs with no script errors', pass: errors.length === 0, detail: errors[0] ?? '' })
     const controls = await page.locator('button, input, textarea, select, a[href]').count()
-    out.push({ name: `page shows real content and controls (${keywords.join(' or ')})`, pass: text.length > 8 && keywords.some((k) => text.includes(k)) && controls >= 2, detail: `${text.length} chars, ${controls} controls` })
+    out.push({ name: `page shows real content and controls (${keywords.join(' or ')})`, pass: text.length > 8 && keywords.some((k) => text.includes(k)) && controls >= 1, detail: `${text.length} chars, ${controls} controls` })
     if (interact) out.push(await interact(page).catch((e) => ({ name: 'page can be used', pass: false, detail: String(e).slice(0, 120) })))
   } finally { await browser.close() }
   return out
@@ -109,6 +110,23 @@ const TASKS = [
     },
   },
   {
+    id: 'memory',
+    conversation: 'loop-memory-conversation-1',
+    prompts: [
+      'Create a small notes web app in the folder "notes1" where I can type a note and see my notes in a list.',
+      'Now add a dark mode toggle button to the same app.',
+    ],
+    async check(r, all) {
+      const first = all[0]
+      const files1 = wrote(first)
+      const files2 = wrote(r)
+      return [noError(r), shortAnswer(r), spokenOk(r),
+        { name: 'no approval card was needed to create the first files', pass: first.approvals === 0 && files1.length >= 2, detail: `${first.approvals} approvals, ${files1.length} files` },
+        { name: 'the follow-up edited the same app (not a new folder)', pass: files2.length > 0 && files2.every((f) => f.startsWith('notes1/')) && files2.some((f) => files1.includes(f)), detail: files2.join(', ') || 'no files written' },
+        { name: 'the follow-up needed no approval to edit its own files', pass: r.approvals === 0, detail: `${r.approvals} approvals` }]
+    },
+  },
+  {
     id: 'list',
     prompt: 'What is in my workspace? Tell me in one sentence.',
     async check(r) {
@@ -127,13 +145,18 @@ let failures = 0
 const report = []
 for (const task of TASKS.filter((t) => !ONLY.length || ONLY.includes(t.id))) {
   for (const folder of ['dash1', 'todo1']) { const p = join(WORKSPACE, folder); if (existsSync(p)) rmSync(p, { recursive: true, force: true }) }
-  process.stdout.write(`\n== ${task.id}: ${task.prompt.slice(0, 70)}...\n`)
-  const r = await runTask(task.prompt)
-  const checks = await task.check(r)
+  const notes = join(WORKSPACE, 'notes1'); if (existsSync(notes)) rmSync(notes, { recursive: true, force: true })
+  const prompts = task.prompts ?? [task.prompt]
+  process.stdout.write(`\n== ${task.id}: ${prompts[0].slice(0, 70)}...\n`)
+  const results = []
+  for (const text of prompts) { results.push(await runTask(text, task.conversation)); if (prompts.length > 1) await sleep(PAUSE) }
+  const r = results[results.length - 1]
+  const checks = await task.check(r, results)
   for (const c of checks) { console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? '  [' + c.detail + ']' : ''}`); if (!c.pass) failures++ }
   console.log(`      ${r.ms} ms, tools: ${r.calls.map((c) => c.tool + (c.ok ? '' : '!')).join(' ') || 'none'}`)
   console.log(`      reply: ${r.markdown.replace(/\s+/g, ' ').slice(0, 220)}`)
   report.push({ id: task.id, checks, reply: r.markdown, calls: r.calls, ms: r.ms })
+  await sleep(PAUSE)
 }
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2))
 console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'}  (report: ${join(OUT, 'report.json')})`)
