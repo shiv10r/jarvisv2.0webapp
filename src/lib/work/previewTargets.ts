@@ -7,7 +7,7 @@ export function previewTargets(tools: readonly WriteLike[]): string[] {
   const found: string[] = []
   for (const t of tools) {
     if (t.tool !== 'fs.write' || t.phase !== 'done' || !t.summary) continue
-    const m = /bytes to (.+)$/.exec(t.summary)
+    const m = /bytes to ([^\r\n]+)/.exec(t.summary)
     const path = m?.[1]?.trim().replace(/\\/g, '/')
     if (!path || !/\.html?$/i.test(path)) continue
     if (path.startsWith('/') || path.split('/').some((s) => s === '..' || s === '')) continue

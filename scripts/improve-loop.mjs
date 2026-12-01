@@ -42,7 +42,7 @@ async function runTask(text, conversationId) {
   return { runId, approvals: approved.size, calls, markdown: final?.markdown ?? '', spoken: final?.spoken ?? '', error, ms: Date.now() - t0 }
 }
 
-const wrote = (r) => r.calls.filter((c) => c.tool === 'fs.write' && c.ok).map((c) => (c.summary.match(/to (\S+)$/) ?? [])[1]).filter(Boolean)
+const wrote = (r) => r.calls.filter((c) => c.tool === 'fs.write' && c.ok).map((c) => (c.summary.match(/bytes to ([^\r\n]+)/) ?? [])[1]).filter(Boolean)
 
 const shortAnswer = (r) => ({ name: 'reply is short and plain (no code, under 500 chars)', pass: !!r.markdown && !r.markdown.includes('```') && r.markdown.length < 500, detail: `${r.markdown.length} chars` })
 const spokenOk = (r) => ({ name: 'spoken text is short and has no code', pass: !!r.spoken && r.spoken.length < 520 && !/[{};]|=>|import |const /.test(r.spoken), detail: r.spoken.slice(0, 80) })
