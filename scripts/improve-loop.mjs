@@ -152,6 +152,9 @@ for (const task of TASKS.filter((t) => !ONLY.length || ONLY.includes(t.id))) {
   for (const text of prompts) { results.push(await runTask(text, task.conversation)); if (prompts.length > 1) await sleep(PAUSE) }
   const r = results[results.length - 1]
   const checks = await task.check(r, results)
+  // Every round feeds the training-data tracker: a task that failed any check is recorded as "bad" with the failed rules as the note.
+  const failedNames = checks.filter((c) => !c.pass).map((c) => c.name)
+  await fetch(`${API}/api/v1/runs/${r.runId}/feedback`, { method: 'POST', headers, body: JSON.stringify({ rating: failedNames.length ? 'bad' : 'good', note: failedNames.join('; ').slice(0, 480) }) }).catch(() => {})
   for (const c of checks) { console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? '  [' + c.detail + ']' : ''}`); if (!c.pass) failures++ }
   console.log(`      ${r.ms} ms, tools: ${r.calls.map((c) => c.tool + (c.ok ? '' : '!')).join(' ') || 'none'}`)
   console.log(`      reply: ${r.markdown.replace(/\s+/g, ' ').slice(0, 220)}`)

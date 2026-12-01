@@ -6,6 +6,8 @@ import { VoiceOrb, type OrbState } from '../../design/VoiceOrb'
 import type { ApprovalProof } from '../../lib/realtime/hubClient'
 import { ApprovalCard } from '../approval/ApprovalCard'
 import { PreviewLinks } from './PreviewLinks'
+import { FeedbackBar } from './FeedbackBar'
+import { sendFeedback } from '../../lib/api/feedback'
 import { Timeline } from '../timeline/Timeline'
 import { TalkBar } from '../talk/TalkBar'
 import { Suggestions } from './Suggestions'
@@ -173,6 +175,9 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
 
       <div className={styles.side}>
         <PreviewLinks baseUrl={baseUrl} tools={state.tools} />
+        {(state.status === 'succeeded' || state.status === 'failed') && runId.current && (
+          <FeedbackBar key={runId.current} send={(rating, note) => sendFeedback(baseUrl, runId.current!, rating, note)} />
+        )}
         <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
         {state.approval && (
           <div ref={approvalRef} className={styles.approval}>
