@@ -12,13 +12,20 @@ import { Timeline } from '../timeline/Timeline'
 import { TalkBar } from '../talk/TalkBar'
 import { Suggestions } from './Suggestions'
 import { parseVoiceCommand } from '../../lib/voice/commands'
-import { initialRunState, reduceRun, type RunEvent, type RunState } from '../../lib/run/runState'
+import type { RunState } from '../../lib/run/runState'
+import { initialViewState, reduceView } from '../../lib/run/viewState'
+import { retryRun as retryOnServer, undoStep as undoOnServer } from '../../lib/api/build'
+import { PlanPanel } from './PlanPanel'
+import { ModeSwitch, UndoButton, type RunMode } from './RunModes'
 import { stepTitle } from '../../lib/work/stepTitles'
 import type { ConnectHub, Hub } from '../../lib/realtime/hubClient'
 
 export type RunViewProps = {
   baseUrl: string
-  createRun: (baseUrl: string, text: string) => Promise<string>
+  createRun: (baseUrl: string, text: string, fetchImpl?: typeof fetch, mode?: RunMode) => Promise<string>
+  retryRun?: (baseUrl: string, runId: string) => Promise<string>
+  /** Resolves with null when undone, otherwise the reason it was refused. */
+  undoStep?: (baseUrl: string, runId: string, stepId: string) => Promise<string | null>
   connect: ConnectHub
   speak?: (text: string) => void
   /** Push-to-talk: resolves with what was said. Omit where the browser cannot listen. */
@@ -39,10 +46,6 @@ const ERRORS: Record<string, string> = {
   timeout: 'The model took too long to answer.',
 }
 
-// A new run starts from a clean state: the previous run's sequence numbers must not make the new events look like replays.
-type Action = { kind: 'reset' } | { kind: 'event'; event: RunEvent }
-const reducer = (s: RunState, a: Action): RunState => (a.kind === 'reset' ? initialRunState : reduceRun(s, a.event))
-
 /** Which look the orb has: the microphone wins, then a blocked step or error, then what the run is doing. */
 function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState {
   if (talking) return 'listening'
@@ -52,13 +55,17 @@ function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState
   return state.voice === 'speaking' ? 'speaking' : 'idle'
 }
 
-export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk, onOpenProject, onFilesChanged }: RunViewProps) {
-  const [state, dispatch] = useReducer(reducer, initialRunState)
+export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk, onOpenProject, onFilesChanged, retryRun = retryOnServer, undoStep = undoOnServer }: RunViewProps) {
+  // A new run starts from a clean state: the previous run's sequence numbers must not make the new events look like replays.
+  const [view, dispatch] = useReducer(reduceView, initialViewState)
+  const state = view.run
+  const [mode, setMode] = useState<RunMode>('ask')
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [talking, setTalking] = useState(false)
   const [heard, setHeard] = useState('')
   const running = state.status === 'running' || state.status === 'queued'
+  const ended = state.status === 'succeeded' || state.status === 'failed' || state.status === 'cancelled'
   const hub = useRef<Hub | null>(null)
   const runId = useRef<string | null>(null)
   const spokenFor = useRef<string | null>(null)
@@ -89,14 +96,13 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     card?.querySelector<HTMLElement>('[data-role="approval"]')?.focus({ preventScroll: true })
   }, [state.approval])
 
-  async function start(prompt: string) {
-    const t = prompt.trim()
-    if (!t || latest.current.busy) return // the latest value, not the one from the render that created this function
-    setProblem(null); setBusy(true); setHeard(t); spokenFor.current = null
+  /** Starts (or continues) a run and follows its live events. */
+  async function follow(open: () => Promise<string>) {
+    setProblem(null); setBusy(true); spokenFor.current = null
     try {
       await hub.current?.close(); hub.current = null
       dispatch({ kind: 'reset' })
-      const id = await createRun(baseUrl, t)
+      const id = await open()
       runId.current = id
       hub.current = await connect(baseUrl, (event) => dispatch({ kind: 'event', event }))
       await hub.current.joinRun(id)
@@ -105,9 +111,24 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     } finally { setBusy(false) }
   }
 
+  async function start(prompt: string) {
+    const t = prompt.trim()
+    if (!t || latest.current.busy) return // the latest value, not the one from the render that created this function
+    setHeard(t)
+    await follow(() => (latest.current.mode === 'build' ? createRun(baseUrl, t, undefined, 'build') : createRun(baseUrl, t)))
+  }
+
+  function undoLast() {
+    const { view: cur, running: isRunning, busy: isBusy } = latest.current
+    const step = cur.undo[cur.undo.length - 1]
+    if (!step || isRunning || isBusy) { setProblem('There is nothing to undo yet.'); return }
+    setProblem(null)
+    void undoStep(baseUrl, runId.current!, step).then((why) => { if (why) setProblem(why) }).catch(() => setProblem('I could not undo that.'))
+  }
+
   // What the spoken words should do depends on the latest run state, which the promise below would otherwise see stale.
-  const latest = useRef({ state, busy, running })
-  latest.current = { state, busy, running }
+  const latest = useRef({ state, busy, running, mode, view })
+  latest.current = { state, busy, running, mode, view }
 
   /** Sends a decision or a stop and tells the person when it did not go through (the call may fail or be refused). */
   async function send(action: () => Promise<unknown> | undefined, failed: string) {
@@ -141,7 +162,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       setProblem('This one needs a tap on the card. I will not approve it by voice.')
       return
     }
-    if (cmd === 'undo') { setProblem('Undo is not available yet.'); return }
+    if (cmd === 'undo') { undoLast(); return }
     // A spoken request must not start a second run on top of the first (the typed box is blocked the same way).
     if (isRunning || isBusy) { setProblem('I am still working on the last request. Say stop or press Stop first, then ask again.'); return }
     void start(said)
@@ -172,6 +193,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     <section className={styles.screen} aria-label="Run">
       <div className={styles.stage}>
         <VoiceOrb state={orbState(talking, state, denied || !!error)} />
+        <ModeSwitch mode={mode} onChange={setMode} disabled={busy || running} />
         {heard && <p className={styles.heard} data-role="heard">“{heard}”</p>}
         {empty && <Suggestions onPick={(t) => void start(t)} disabled={busy} />}
         {answer && (
@@ -188,6 +210,8 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       </div>
 
       <div className={styles.side}>
+        {view.plan && <PlanPanel plan={view.plan} onRetry={state.status === 'failed' || state.status === 'cancelled' ? () => void follow(() => retryRun(baseUrl, runId.current!)) : undefined} />}
+        {view.undo.length > 0 && ended && <UndoButton onUndo={undoLast} />}
         <PreviewLinks baseUrl={baseUrl} tools={state.tools} onOpenProject={onOpenProject} />
         {(state.status === 'succeeded' || state.status === 'failed') && runId.current && (
           <FeedbackBar key={runId.current} send={(rating, note) => sendFeedback(baseUrl, runId.current!, rating, note)} />
