@@ -5,6 +5,9 @@ import styles from './RunView.module.css'
 import { VoiceOrb, type OrbState } from '../../design/VoiceOrb'
 import type { ApprovalProof } from '../../lib/realtime/hubClient'
 import { ApprovalCard } from '../approval/ApprovalCard'
+import { PreviewLinks } from './PreviewLinks'
+import { FeedbackBar } from './FeedbackBar'
+import { sendFeedback } from '../../lib/api/feedback'
 import { Timeline } from '../timeline/Timeline'
 import { TalkBar } from '../talk/TalkBar'
 import { Suggestions } from './Suggestions'
@@ -24,6 +27,10 @@ export type RunViewProps = {
   stopListening?: () => void
   /** Told whenever an approval starts or stops waiting, so the app can point there from other pages. */
   onNeedsOk?: (waiting: boolean) => void
+  /** Opens the project view (files, code, live app). */
+  onOpenProject?: () => void
+  /** Called when a run finished after writing files, so the project view can refresh. */
+  onFilesChanged?: () => void
 }
 
 const ERRORS: Record<string, string> = {
@@ -45,7 +52,7 @@ function orbState(talking: boolean, state: RunState, blocked: boolean): OrbState
   return state.voice === 'speaking' ? 'speaking' : 'idle'
 }
 
-export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk }: RunViewProps) {
+export function RunView({ baseUrl, createRun, connect, speak, listen, stopListening, onNeedsOk, onOpenProject, onFilesChanged }: RunViewProps) {
   const [state, dispatch] = useReducer(reducer, initialRunState)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -60,6 +67,16 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     if (state.spoken && speak && spokenFor.current !== state.spoken && state.status === 'succeeded') { spokenFor.current = state.spoken; speak(state.spoken) }
   }, [state.spoken, state.status, speak])
   useEffect(() => () => { void hub.current?.close() }, [])
+  const wroteFiles = state.tools.some((t) => t.tool === 'fs.write' && t.phase === 'done')
+  // Told ONCE per run (the callback is read through a ref: a parent that passes a new function on every render must never make this fire again and again).
+  const filesChanged = useRef(onFilesChanged)
+  filesChanged.current = onFilesChanged
+  const reportedRun = useRef<string | null>(null)
+  useEffect(() => {
+    if (!wroteFiles || state.status !== 'succeeded' || reportedRun.current === runId.current) return
+    reportedRun.current = runId.current
+    filesChanged.current?.()
+  }, [wroteFiles, state.status])
   const waiting = !!state.approval
   useEffect(() => { onNeedsOk?.(waiting); return () => onNeedsOk?.(false) }, [waiting, onNeedsOk])
   // When Jarvis needs an OK, bring the card into view: on a phone it must never sit hidden behind the talk bar.
@@ -171,6 +188,10 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
       </div>
 
       <div className={styles.side}>
+        <PreviewLinks baseUrl={baseUrl} tools={state.tools} onOpenProject={onOpenProject} />
+        {(state.status === 'succeeded' || state.status === 'failed') && runId.current && (
+          <FeedbackBar key={runId.current} send={(rating, note) => sendFeedback(baseUrl, runId.current!, rating, note)} />
+        )}
         <Timeline tools={state.tools} waitingFor={state.approval ? { title: stepTitle(state.approval.tool ?? ''), tier: 'T2' } : null} />
         {state.approval && (
           <div ref={approvalRef} className={styles.approval}>

@@ -17,6 +17,9 @@ export default defineConfig({
       'src/lib/run/**/*.test.ts',
       'src/lib/pwa/**/*.test.ts',
       'src/lib/api/client.test.ts',
+      'src/lib/voice/browserSpeech.test.ts',
     ],
+    // These two sit in folders vitest covers but import node:test, so only test:node runs them.
+    exclude: ['src/features/shell/modeStore.test.ts', 'src/lib/pwa/register.test.ts', '**/node_modules/**'],
   },
 })
