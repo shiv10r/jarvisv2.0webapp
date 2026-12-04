@@ -15,6 +15,12 @@ function asPhase(v: unknown): PlanTaskView['phase'] | undefined {
   return typeof v === 'string' && PHASES.includes(v as PlanTaskView['phase']) ? (v as PlanTaskView['phase']) : undefined
 }
 
+/** Missing is fine (''), a string is itself, anything else is malformed (null). */
+function optionalText(v: unknown): string | null {
+  if (v === undefined || v === null) return ''
+  return typeof v === 'string' ? v : null
+}
+
 function proposed(data: unknown): PlanView | null {
   if (!isObject(data)) return null
   const summary = str(data.summary)
@@ -36,14 +42,15 @@ function updated(plan: PlanView | null, data: unknown): PlanView | null {
   const stepId = str(data.stepId)
   const status = str(data.status)
   const phase = asPhase(data.phase)
-  const note = data.note === undefined || data.note === null ? undefined : str(data.note)
-  const error = data.error === undefined || data.error === null ? undefined : str(data.error)
-  if (stepId === undefined || status === undefined || phase === undefined || note === undefined && data.note != null || error === undefined && data.error != null) return plan
+  const note = optionalText(data.note)
+  const error = optionalText(isObject(data.error) ? data.error.message : data.error)
+  if (stepId === undefined || status === undefined || phase === undefined || note === null || error === null) return plan
   const index = plan.tasks.findIndex((task) => task.id === stepId)
   if (index < 0) return plan
-  const nextStatus: TaskStatus = STATUSES.includes(status as TaskStatus) ? (status as TaskStatus) : 'running'
+  const wanted = status === 'skipped' ? 'cancelled' : status // the server calls a stopped task "skipped"
+  const nextStatus: TaskStatus = STATUSES.includes(wanted as TaskStatus) ? (wanted as TaskStatus) : 'running'
   const tasks = plan.tasks.map((task, i) =>
-    i === index ? { ...task, status: nextStatus, phase, note: note ?? error ?? '' } : task,
+    i === index ? { ...task, status: nextStatus, phase, note: note || error } : task,
   )
   return { ...plan, tasks }
 }

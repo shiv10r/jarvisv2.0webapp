@@ -59,3 +59,7 @@ test('running tests is titled plainly and the approval sentence says it is not a
   assert.match(approvalSentence('code.test', '{"kind":"rm -rf /"}'), /run the project's tests.*not in a sandbox/)
   assert.match(approvalSentence('code.test', 'bad json'), /not in a sandbox/)
 })
+
+test('a build plan has its own sentence on the approval card', () => {
+  assert.match(approvalSentence('workflow.plan', '{}'), /build this in steps/)
+})

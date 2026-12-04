@@ -4,6 +4,8 @@ import { maskSecret } from '../../lib/ui/maskSecret'
 import { parseOrigins } from '../../lib/ui/parseOrigins'
 import { validDeviceId } from '../../lib/ui/validDeviceId'
 import { RunnersPanel } from './RunnersPanel'
+import { MemoryPanel } from '../insights/MemoryPanel'
+import { UsagePanel } from '../insights/UsagePanel'
 import styles from './SettingsView.module.css'
 
 type Props = {
@@ -37,6 +39,8 @@ export function SettingsView({ baseUrl, origins = '', token = getToken(), device
       </dl>
     </section>
     {showRunners && token && <RunnersPanel baseUrl={baseUrl} />}
+    {showRunners && token && <MemoryPanel baseUrl={baseUrl} />}
+    {showRunners && token && <UsagePanel baseUrl={baseUrl} />}
     </>
   )
 }

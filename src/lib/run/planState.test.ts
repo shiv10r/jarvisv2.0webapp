@@ -82,3 +82,13 @@ describe('planProgress', () => {
     expect(planProgress(one)).toEqual({ done: 1, total: 2 })
   })
 })
+
+describe('server shapes', () => {
+  it('reads an error object and treats "skipped" as stopped', () => {
+    const start = reducePlan(null, { type: 'plan.proposed', data: { summary: 's', steps: [{ id: 'task_0', title: 'A' }] } })
+    const failed = reducePlan(start, { type: 'plan.step.updated', data: { stepId: 'task_0', status: 'failed', error: { code: 'tool_failed', message: 'broke' } } })
+    expect(failed!.tasks[0]).toMatchObject({ status: 'failed', note: 'broke' })
+    const skipped = reducePlan(start, { type: 'plan.step.updated', data: { stepId: 'task_0', status: 'skipped', note: null, error: null } })
+    expect(skipped!.tasks[0].status).toBe('cancelled')
+  })
+})
