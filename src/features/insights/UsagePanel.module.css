@@ -1,0 +1,13 @@
+.root { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+.title { font-size: 1.1rem; margin: 0 0 1rem; }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.totals div { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; }
+.totals dt { font-size: 0.75rem; opacity: 0.7; margin: 0; }
+.totals dd { margin: 0.2rem 0 0; font-size: 1.1rem; }
+.tableTitle { font-size: 0.95rem; margin: 1.25rem 0 0.4rem; }
+.scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th, .table td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table th:first-child, .table td:first-child { white-space: normal; }
+.note { opacity: 0.7; }
+.error { color: var(--blocked); }
