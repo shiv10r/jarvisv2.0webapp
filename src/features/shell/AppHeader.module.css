@@ -78,3 +78,25 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The row under the title (new chat, sign in, pages): a label never breaks; on a narrow phone whole buttons move to a second line. */
+.tools {
+  flex-wrap: wrap;
+}
+
+.tools button {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .tools {
+    justify-content: space-between;
+    gap: 0;
+    padding-inline: var(--space-2);
+  }
+
+  .tools button {
+    min-width: var(--touch-min);
+    padding-inline: var(--space-1);
+  }
+}

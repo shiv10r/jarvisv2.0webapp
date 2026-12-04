@@ -49,7 +49,7 @@ describe('RunView build mode', () => {
     const t = setup()
     await t.send('make a site')
     t.emit(1, 'plan.proposed', plan)
-    t.emit(2, 'plan.step.updated', { stepId: 'task_0', status: 'failed', phase: 'review', note: 'no heading' })
+    t.emit(2, 'plan.step.updated', { stepId: 'task_0', status: 'failed', phase: 'review', note: 'no heading', error: { code: 'tool_failed', message: 'no heading' }, snapshot: null })
     t.emit(3, 'run.status', { status: 'failed' })
     const panel = t.el.querySelector('[aria-label="Build plan"]')!
     expect(panel.textContent).toContain('0 of 1 steps done')
@@ -72,6 +72,18 @@ describe('RunView build mode', () => {
     t.emit(4, 'plan.step.updated', { stepId: 'stp_b', status: 'undone', snapshot: { kind: 'files', ref: 's2' } })
     await t.click('Undo last file change')
     expect(t.undo).toHaveBeenLastCalledWith('http://api', 'run_1', 'stp_a')
+    t.unmount()
+  })
+
+  it('shows the reason the server gave when a run fails, and a stopped task as stopped', async () => {
+    const t = setup()
+    await t.send('make a site')
+    t.emit(1, 'plan.proposed', plan)
+    t.emit(2, 'plan.step.updated', { stepId: 'task_0', status: 'skipped', phase: 'code', note: 'stopped', error: null, snapshot: null })
+    t.emit(3, 'error', { code: 'review_rejected', message: 'The reviewer found: no heading text', retryable: true })
+    t.emit(4, 'run.status', { status: 'failed' })
+    expect(t.el.querySelector('[aria-label="Build plan"]')?.textContent).toContain('Stopped')
+    expect(t.el.querySelector('[role="alert"]')?.textContent).toContain('no heading text')
     t.unmount()
   })
 

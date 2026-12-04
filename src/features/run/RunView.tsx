@@ -185,7 +185,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     if (a) void send(() => hub.current?.decide(runId.current!, a.approvalId, a.nonce, verdict, proof), 'I could not send that decision.')
   }
   const answer = state.final ?? (state.caption || null)
-  const error = problem ?? (state.error ? (ERRORS[state.error] ?? 'Something went wrong.') : null)
+  const error = problem ?? (state.error ? (ERRORS[state.error] ?? state.errorMessage ?? 'Something went wrong.') : null)
   const denied = state.tools.some((t) => t.phase === 'denied')
   const empty = !heard && !answer && state.tools.length === 0 && !error
 
