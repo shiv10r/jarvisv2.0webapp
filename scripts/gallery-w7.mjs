@@ -1,6 +1,6 @@
 // Screenshot gallery for W7: Build mode switch, and the Usage and Memory panels in Settings. Mocked API, no network.
 // Run after `npm run build`:  node scripts/gallery-w7.mjs   (output: ../../.cache/gallery/w7-*.png, or GALLERY_DIR)
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -54,7 +54,8 @@ try {
   await browser.close()
   console.log(`gallery written to ${OUT}; screens with sideways scroll: ${sideways}`)
 } finally {
-  server.kill()
-  spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { shell: true, stdio: 'ignore' })
+  // The whole tree goes while the parent still exists: killing the shell first leaves the preview server running and holding its port.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' })
+  else server.kill()
 }
 process.exitCode = sideways ? 1 : 0

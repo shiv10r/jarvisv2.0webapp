@@ -1,6 +1,6 @@
 // Gallery of the approval card for each kind (tap, tap_voice, tap_count, pin), phones to laptop, dark and light. No API needed.
 //   node scripts/gallery-approval.mjs   (output: ../../.cache/gallery/approval-*.png, or GALLERY_DIR)
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -32,6 +32,7 @@ try {
   await browser.close()
   console.log(`gallery written to ${OUT}`)
 } finally {
-  server.kill()
-  spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { shell: true, stdio: 'ignore' })
+  // The whole tree goes while the parent still exists: killing the shell first leaves the preview server running and holding its port.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' })
+  else server.kill()
 }
