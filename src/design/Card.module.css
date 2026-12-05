@@ -1,0 +1,38 @@
+/* The shared card for a page section (DESIGN.md: surface, 1 px line, radius 16, padding 16). Components pull it in with `composes`. */
+.card {
+  width: calc(100% - 2 * var(--space-4));
+  max-width: 40rem;
+  min-width: 0;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.card h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+  line-height: var(--lh-lg);
+  letter-spacing: -0.01em;
+}
+
+/* Secondary buttons inside a card. */
+.card button {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.card button:hover { background: var(--surface-hover); }
+.card button[data-danger="true"] { background: var(--blocked-soft); border-color: var(--blocked); }
+
+.card button:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}

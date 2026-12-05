@@ -50,6 +50,7 @@ export function MemoryPanel({ baseUrl, load = getNotes, remove = deleteNote }: P
               <button
                 type="button"
                 aria-label={`Forget: ${n.text.slice(0, 40)}`}
+                data-danger={confirm === n.id}
                 onClick={() => void forget(n.id)}
               >
                 {confirm === n.id ? 'Confirm forget' : 'Forget'}

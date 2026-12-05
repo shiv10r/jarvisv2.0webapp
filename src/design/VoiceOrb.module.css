@@ -12,16 +12,17 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--surface);
+  /* The orb is the one place a gradient is allowed (DESIGN.md): a soft light from above gives it depth. */
+  background: radial-gradient(circle at 50% 32%, var(--surface-hover), var(--surface) 68%);
   border: 1px solid var(--ring);
-  box-shadow: 0 0 0 10px var(--glow);
+  box-shadow: 0 0 0 10px var(--glow), var(--orb-glow);
   transition: border-color 200ms var(--ease-out, ease-out), box-shadow 200ms var(--ease-out, ease-out);
 }
 
 .orb[data-state='idle'] { --ring: var(--line-strong); animation: idle 3.2s ease-in-out infinite; }
-.orb[data-state='listening'] { --ring: var(--listening); --glow: var(--listening-soft); }
-.orb[data-state='needs_confirm'] { --ring: var(--confirm); --glow: var(--confirm-soft); }
-.orb[data-state='blocked'] { --ring: var(--blocked); --glow: var(--blocked-soft); }
+.orb[data-state='listening'] { --ring: var(--listening); --glow: var(--listening-soft); border-width: 2px; }
+.orb[data-state='needs_confirm'] { --ring: var(--confirm); --glow: var(--confirm-soft); border-width: 2px; }
+.orb[data-state='blocked'] { --ring: var(--blocked); --glow: var(--blocked-soft); border-width: 2px; }
 
 /* Thinking: a ring that turns. */
 .halo {
@@ -54,8 +55,9 @@
 
 .orb[data-state='listening'] .bar { background: var(--listening); opacity: 1; animation: wave 900ms ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
 .orb[data-state='speaking'] .bar { animation: wave 700ms ease-in-out infinite; animation-delay: calc(var(--i) * 60ms); opacity: 1; }
-.orb[data-state='thinking'] .bar { height: 14px; opacity: 0.35; }
-.orb[data-state='idle'] .bar { height: 14px; opacity: 0.35; }
+.orb[data-state='thinking'] .bar { height: 14px; opacity: 0.4; }
+/* At rest the bars keep the shape of a waveform, low and quiet. */
+.orb[data-state='idle'] .bar { height: calc(var(--h, 24px) * 0.45); opacity: 0.55; }
 .orb[data-state='needs_confirm'] .bar { height: 14px; background: var(--confirm); opacity: 0.6; }
 .orb[data-state='blocked'] .bar { height: 14px; background: var(--blocked); opacity: 0.6; }
 
@@ -83,7 +85,7 @@
 
 @keyframes wave { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1.15); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes idle { 0%, 100% { box-shadow: 0 0 0 8px var(--accent-soft); } 50% { box-shadow: 0 0 0 14px var(--accent-soft); } }
+@keyframes idle { 0%, 100% { box-shadow: 0 0 0 8px var(--accent-soft), var(--orb-glow); } 50% { box-shadow: 0 0 0 14px var(--accent-soft), var(--orb-glow); } }
 
 /* Reduced motion: no animation anywhere; the state shows as a static ring and static bars. Same specificity as the state rules above, and later, so it wins. */
 @media (prefers-reduced-motion: reduce) {

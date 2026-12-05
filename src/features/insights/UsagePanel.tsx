@@ -7,27 +7,27 @@ type Props = { baseUrl: string; load?: typeof getUsage }
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 const dollars = (n: number) => `$${n.toFixed(4)}`
 
+const COLUMNS = ['Name', 'Calls', 'Tokens in', 'Tokens out', 'Cost', 'p50', 'p95']
+
 function GroupTable({ title, groups }: { title: string; groups: UsageGroup[] }) {
   return (
     <div>
       <h4 className={styles.tableTitle}>{title}</h4>
       <div className={styles.scroll}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>Name</th><th>Calls</th><th>Tokens in</th><th>Tokens out</th><th>Cost</th><th>p50</th><th>p95</th>
+        {/* Roles are spelled out because the phone layout changes display, which can drop table semantics. data-label names each figure there. */}
+        <table className={styles.table} role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              {COLUMNS.map((c) => <th key={c} role="columnheader">{c}</th>)}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {groups.map((g) => (
-              <tr key={g.name}>
-                <td>{g.name}</td>
-                <td>{g.calls}</td>
-                <td>{g.inputTokens}</td>
-                <td>{g.outputTokens}</td>
-                <td>{dollars(g.costUsd)}</td>
-                <td>{seconds(g.latencyP50Ms)}</td>
-                <td>{seconds(g.latencyP95Ms)}</td>
+              <tr key={g.name} role="row">
+                <td role="cell">{g.name}</td>
+                {[g.calls, g.inputTokens, g.outputTokens, dollars(g.costUsd), seconds(g.latencyP50Ms), seconds(g.latencyP95Ms)].map((v, i) => (
+                  <td key={COLUMNS[i + 1]} role="cell" data-label={COLUMNS[i + 1]}>{v}</td>
+                ))}
               </tr>
             ))}
           </tbody>

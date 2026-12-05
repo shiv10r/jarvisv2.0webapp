@@ -27,6 +27,7 @@ export function PlanPanel({ plan, onRetry }: { plan: PlanView; onRetry?: () => v
     <section className={styles.panel} aria-label="Build plan">
       <p className={styles.summary}>{plan.summary}</p>
       <p className={styles.progress}>{done} of {total} steps done</p>
+      <div className={styles.meter} aria-hidden="true"><span className={styles.fill} style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} /></div>
       <ol className={styles.tasks}>
         {plan.tasks.map((task) => (
           <li key={task.id} className={styles.task} data-status={task.status}>

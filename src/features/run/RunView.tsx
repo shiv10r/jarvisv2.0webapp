@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import styles from './RunView.module.css'
+import answerStyles from './Answer.module.css'
 import { VoiceOrb, type OrbState } from '../../design/VoiceOrb'
 import type { ApprovalProof } from '../../lib/realtime/hubClient'
 import { ApprovalCard } from '../approval/ApprovalCard'
@@ -197,7 +198,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
         {heard && <p className={styles.heard} data-role="heard">“{heard}”</p>}
         {empty && <Suggestions onPick={(t) => void start(t)} disabled={busy} />}
         {answer && (
-          <div className={styles.answer} data-role="answer">
+          <div className={answerStyles.answer} data-role="answer">
             <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{answer}</ReactMarkdown>
           </div>
         )}

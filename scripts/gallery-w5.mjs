@@ -1,6 +1,6 @@
 // Screenshot gallery for History, Audit, Settings and the paired-computers panel. Mocked API, no network. Run after `npm run build`:
 //   node scripts/gallery-w5.mjs   (output: ../../.cache/gallery/w5-*.png, or GALLERY_DIR)
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -59,6 +59,7 @@ try {
   await browser.close()
   console.log(`gallery written to ${OUT}`)
 } finally {
-  server.kill()
-  spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { shell: true, stdio: 'ignore' })
+  // The whole tree goes while the parent still exists: killing the shell first leaves the preview server running and holding its port.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' })
+  else server.kill()
 }

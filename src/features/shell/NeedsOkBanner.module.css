@@ -2,19 +2,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3, 12px);
-  padding: var(--space-2, 8px) var(--space-4, 16px);
-  background: var(--surface, #14151b);
-  border-bottom: 1px solid var(--confirm, #ffb800);
-  color: var(--fg, #e8e9ee);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--confirm-soft);
+  border-bottom: 1px solid var(--confirm);
+  color: var(--fg);
 }
 
 .go {
-  min-height: 44px;
-  padding: 0 var(--space-4, 16px);
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-sm, 6px);
-  background: var(--accent, #5e6ad2);
-  color: var(--accent-ink, #fff);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
   cursor: pointer;
+}
+
+.go:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }

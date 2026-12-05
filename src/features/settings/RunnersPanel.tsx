@@ -55,7 +55,7 @@ export function RunnersPanel({ baseUrl, api = defaultApi }: Props) {
           <li key={r.id} className={styles.item}>
             <span>{r.name} · {r.os} · {r.online ? 'online' : 'offline'}</span>
             {confirm === r.id
-              ? <span><button type="button" onClick={() => void forget(r.id)}>Yes, remove {r.name}</button> <button type="button" onClick={() => setConfirm('')}>Keep</button></span>
+              ? <span><button type="button" data-danger="true" onClick={() => void forget(r.id)}>Yes, remove {r.name}</button> <button type="button" onClick={() => setConfirm('')}>Keep</button></span>
               : <button type="button" onClick={() => setConfirm(r.id)}>Remove</button>}
           </li>
         ))}

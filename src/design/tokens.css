@@ -18,6 +18,9 @@
   /* Radius */
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-pill: 999px;
 
+  /* The sheet behind a previewed page: white in both themes, as a browser would draw it. */
+  --frame-bg: #ffffff;
+
   /* Size */
   --touch-min: 44px;
   --topbar-h: 56px;

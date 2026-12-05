@@ -1,6 +1,7 @@
 .bar {
   position: sticky;
   bottom: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -20,18 +21,20 @@
   min-height: var(--touch-min);
   padding: 0 var(--space-3);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   color: var(--fg);
   font: inherit;
 }
 
+.type input::placeholder { color: var(--fg-muted); }
+
 .type input:focus-visible,
 .send:focus-visible,
 .stop:focus-visible,
 .talk:focus-visible {
-  outline: var(--focus-width, 2px) solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .send,
@@ -44,10 +47,12 @@
 }
 
 .send {
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   color: var(--fg);
 }
+
+.send:hover:not(:disabled) { background: var(--surface-hover); }
 
 .send:disabled {
   opacity: 0.45;
@@ -60,6 +65,8 @@
   color: var(--blocked);
 }
 
+.stop:hover { background: var(--blocked-soft); }
+
 .talk {
   min-height: 56px;
   border: 0;
@@ -71,11 +78,14 @@
   cursor: pointer;
   touch-action: none; /* a press-and-hold must not scroll the page */
   user-select: none;
-  transition: background 120ms var(--ease-out, ease-out);
+  transition: background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
+
+.talk:hover { background: var(--accent-hover); }
 
 .talk[data-talking='true'] {
   background: var(--listening);
+  box-shadow: 0 0 0 6px var(--listening-soft);
 }
 
 .note {
