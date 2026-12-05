@@ -71,6 +71,10 @@ State label sits under the orb in a `role="status"` live region. Captions under 
 - **Card:** surface, 1 px line, radius 16, padding 16. Approval variant: confirm border and `--confirm-soft` fill.
 - **Pill:** mode pill (selectable, `aria-pressed`), tier chip (T0 to T3), status pill (ok, confirm, blocked).
 - **Sheet:** bottom sheet on phone for the work drawer; side panel on desktop. Drag handle 44 px tall, closes on Escape, traps focus.
+- **Segmented control** (Ask/Build, history tabs, project panes): pill track; the selected item has `--accent-soft` fill, accent border and `--fg` text. Solid accent is kept for actions.
+- **Page card** (`src/design/Card.module.css`): sections compose `card` from it, so Settings panels share one shape and one secondary button.
+- **Wide data on phones:** a table that cannot fit turns each row into a labelled block (container query); code and tables inside an answer scroll inside their box. The page never scrolls sideways.
+- **Status colour:** running and queued are accent; amber is only for "needs your OK".
 - **VoiceOrb:** props `state`, `level` (0 to 1), `size`. Owns the canvas or bars; respects reduced motion.
 - **Timeline step:** status mark (done, running, waiting, failed), title, mono detail, tier chip.
 - **Approval card:** plain-language summary, exact diff or command in mono, Approve (primary), Edit, Deny; voice hint "or say confirm".
