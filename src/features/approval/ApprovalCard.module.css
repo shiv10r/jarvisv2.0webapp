@@ -1,14 +1,25 @@
+/* The amber card: the one thing on screen that asks for the person, so it gets the heavier edge. */
 .card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
   padding: var(--space-4);
   background: var(--confirm-soft);
-  border: 1px solid var(--confirm);
+  border: 2px solid var(--confirm);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+
+.card:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--text-xs);
   line-height: var(--lh-xs);
@@ -18,11 +29,22 @@
   color: var(--confirm);
 }
 
+.eyebrow::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--confirm);
+  border-radius: 50%;
+}
+
 .sentence {
   margin: 0;
-  font-size: var(--text-md);
-  line-height: var(--lh-md);
+  font-size: var(--text-lg);
+  line-height: var(--lh-lg);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 
 .code {
@@ -44,6 +66,33 @@
 .line[data-kind='path'] { color: var(--fg-muted); }
 .line[data-kind='add'] { color: var(--ok); }
 
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+  color: var(--fg-muted);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+  color: var(--fg);
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  font-size: var(--text-md); /* 16 px: iOS does not zoom the page on focus */
+}
+
 .actions {
   display: flex;
   gap: var(--space-3);
@@ -52,6 +101,7 @@
 .approve,
 .deny {
   min-height: var(--touch-min);
+  min-width: 96px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-md);
   font-weight: 600;
@@ -65,25 +115,20 @@
   color: var(--accent-ink);
 }
 
+.approve:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.approve:disabled { opacity: 0.5; cursor: not-allowed; }
+
 .deny {
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   color: var(--fg);
 }
 
+.deny:hover { background: var(--surface-hover); }
+
 .approve:focus-visible,
-.deny:focus-visible {
-  outline: var(--focus-width, 2px) solid var(--focus-ring);
-  outline-offset: 2px;
+.deny:focus-visible,
+.field input:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
-
-.hint {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: var(--lh-xs);
-  color: var(--fg-muted);
-}
-
-.field { display: grid; gap: var(--space-1); }
-.field input { min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: inherit; }
-.approve:disabled { opacity: 0.5; }
