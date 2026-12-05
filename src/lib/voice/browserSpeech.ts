@@ -63,34 +63,76 @@ export function stopSpeaking(): void {
   queue.stop()
 }
 
-type Recognition = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start(): void }
+type Recognition = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e?: { error?: string }) => void) | null; onend: (() => void) | null; start(): void; stop(): void }
 
 export const canListen = (): boolean =>
   typeof window !== 'undefined' && !!((window as unknown as Record<string, unknown>).SpeechRecognition || (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
 
-let activeRecognition: Recognition | null = null
+const MAX_LISTEN_MS = 60_000 // the microphone is never left on
+const MIN_SESSION_MS = 300
+const MAX_INSTANT_ENDS = 4 // an engine that ends at once, again and again, is broken: stop trying
+const WAITABLE = new Set(['no-speech', 'aborted']) // silence, or the browser cutting its own session: keep listening
+
+let finishActive: (() => void) | null = null
 
 /** Ends the current listening session (the person let go of the talk button). The pending listen() then resolves with what was heard. */
 export function stopListening(): void {
-  try { (activeRecognition as unknown as { stop(): void } | null)?.stop() } catch { /* already stopped */ }
+  finishActive?.()
 }
 
-/** Push-to-talk: starts on the tap, resolves with the transcript (or '' on silence or error). The microphone only ever starts from a user tap. */
+/**
+ * Push-to-talk: starts on the tap and keeps listening until stopListening() (release or second tap), resolving with everything said
+ * ('' on silence or error). A browser ends a recognition session by itself at the first pause, so a new one is started while the person
+ * is still talking. The microphone only ever starts from a user tap.
+ */
 export function listen(): Promise<string> {
   stopSpeaking() // speaking interrupts spoken replies: the user talking always wins
   const w = window as unknown as Record<string, new () => Recognition>
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition
   if (!Ctor) return Promise.resolve('')
+  finishActive?.() // one microphone: an older session ends first
   return new Promise((resolve) => {
-    const r = new Ctor()
-    let text = ''
-    r.lang = navigator.language || 'en-US'
-    r.interimResults = false
-    r.onresult = (e) => { text = e.results[0]?.[0]?.transcript ?? '' }
-    // A stale session ending must not clear a newer one.
-    r.onerror = () => { if (activeRecognition === r) activeRecognition = null; resolve('') }
-    r.onend = () => { if (activeRecognition === r) activeRecognition = null; resolve(text) }
-    activeRecognition = r
-    r.start()
+    const said: string[] = []
+    let current: Recognition
+    let released = false
+    let done = false
+    let instantEnds = 0
+
+    const finish = (): void => {
+      released = true
+      try { current.stop() } catch { end() /* already stopped: nothing more will arrive */ }
+    }
+    const end = (): void => {
+      if (done) return
+      done = true
+      clearTimeout(limit)
+      if (finishActive === finish) finishActive = null // a stale session ending must not clear a newer one
+      resolve(said.join(' ').trim())
+    }
+    const limit = setTimeout(finish, MAX_LISTEN_MS)
+
+    const begin = (): void => {
+      const r = new Ctor()
+      const startedAt = Date.now()
+      let part = ''
+      r.lang = navigator.language || 'en-US'
+      r.continuous = true
+      r.interimResults = false
+      // The list holds every phrase of this session so far, so it replaces what this session said before.
+      r.onresult = (e) => { part = Array.from(e.results, (alternatives) => alternatives[0]?.transcript?.trim() ?? '').filter(Boolean).join(' ') }
+      const keep = (): void => { if (part) said.push(part); part = '' }
+      r.onerror = (e) => { if (!WAITABLE.has(e?.error ?? '')) { keep(); end() } }
+      r.onend = () => {
+        keep()
+        instantEnds = Date.now() - startedAt < MIN_SESSION_MS ? instantEnds + 1 : 0
+        if (done || released || instantEnds > MAX_INSTANT_ENDS) { end(); return }
+        try { begin() } catch { end() }
+      }
+      current = r
+      r.start()
+    }
+
+    finishActive = finish
+    try { begin() } catch { end() }
   })
 }

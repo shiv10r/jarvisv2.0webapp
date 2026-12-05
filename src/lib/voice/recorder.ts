@@ -5,7 +5,7 @@ import { transcribeAudio } from './transcribe.ts'
 export const canRecord = (): boolean =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
 
-const MAX_MS = 15_000
+const MAX_MS = 60_000
 const MIN_BYTES = 1_000 // anything smaller is a tap, not speech
 let active: MediaRecorder | null = null
 let starting = false // set before the first await: a second tap while the permission prompt is open must not start a second recorder
@@ -15,7 +15,7 @@ function releaseMicrophone(stream: MediaStream): void {
 }
 
 /**
- * Push-to-talk through the server, for browsers without built-in speech recognition: the first tap starts recording, the next tap (or 15 s)
+ * Push-to-talk through the server, for browsers without built-in speech recognition: the first tap starts recording, the next tap (or 60 s)
  * stops it, the recording is sent to the API and the text comes back. The microphone only ever starts from a tap and is ALWAYS released:
  * when recording ends, when setup fails, and when the upload fails. A second tap resolves with '' because the first call returns the text.
  * Upload problems (no key on the server, a rate limit, a recording that is too large) are thrown as a TranscribeError so the screen can say so.
