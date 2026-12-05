@@ -1,13 +1,13 @@
 import styles from './PageNav.module.css'
 
-export type Page = 'talk' | 'history' | 'settings'
+export type Page = 'talk' | 'project' | 'history' | 'settings'
 
 export type PageNavProps = {
   page: Page
   onChange: (page: Page) => void
 }
 
-const LABELS: Record<Exclude<Page, 'talk'>, string> = { history: 'History', settings: 'Settings' }
+const LABELS: Record<Exclude<Page, 'talk'>, string> = { project: 'Project', history: 'History', settings: 'Settings' }
 
 /** History and Settings switches in the header. Tapping the open page goes back to talk; the open one is marked for screen readers. */
 export function PageNav({ page, onChange }: PageNavProps) {

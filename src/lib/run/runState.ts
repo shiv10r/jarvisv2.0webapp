@@ -15,11 +15,13 @@ export type RunState = {
   final: string | null
   spoken: string | null
   error: string | null
+  /** The server's own plain-language reason, shown when the code has no fixed sentence. */
+  errorMessage: string | null
 }
 
 export type RunEvent = { seq: number; type: string; data: Record<string, unknown> }
 
-export const initialRunState: RunState = { lastSeq: 0, status: 'idle', voice: 'idle', tools: [], approval: null, caption: '', final: null, spoken: null, error: null }
+export const initialRunState: RunState = { lastSeq: 0, status: 'idle', voice: 'idle', tools: [], approval: null, caption: '', final: null, spoken: null, error: null, errorMessage: null }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
 const STATUSES: RunStatus[] = ['queued', 'running', 'succeeded', 'failed', 'cancelled']
@@ -59,7 +61,7 @@ export function reduceRun(state: RunState, e: RunEvent): RunState {
     case 'approval.resolved':
       return s.approval && s.approval.approvalId === str(d.approvalId) ? { ...s, approval: null } : s
     case 'error':
-      return { ...s, error: str(d.code) ?? 'error' }
+      return { ...s, error: str(d.code) ?? 'error', errorMessage: str(d.message)?.slice(0, 600) ?? null }
     default:
       return s
   }

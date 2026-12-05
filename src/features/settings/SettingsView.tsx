@@ -1,8 +1,11 @@
 import { getDeviceId, getToken } from '../../lib/auth/session'
+import { voiceInUse } from '../../lib/voice/browserSpeech'
 import { maskSecret } from '../../lib/ui/maskSecret'
 import { parseOrigins } from '../../lib/ui/parseOrigins'
 import { validDeviceId } from '../../lib/ui/validDeviceId'
 import { RunnersPanel } from './RunnersPanel'
+import { MemoryPanel } from '../insights/MemoryPanel'
+import { UsagePanel } from '../insights/UsagePanel'
 import styles from './SettingsView.module.css'
 
 type Props = {
@@ -29,11 +32,15 @@ export function SettingsView({ baseUrl, origins = '', token = getToken(), device
         <dd data-role="token">{token ? maskSecret(token) : 'Not signed in'}</dd>
         <dt>This device</dt>
         <dd data-role="device">{deviceId}{idOk ? '' : ' (not a valid device id; the server will refuse it)'}</dd>
+        <dt>Voice</dt>
+        <dd data-role="voice">{voiceInUse()}{' (the most natural voice your browser has; Microsoft Edge has the best free ones)'}</dd>
         <dt>Allowed origins</dt>
         <dd data-role="origins">{clean.length ? clean.join(', ') : 'None set'}</dd>
       </dl>
     </section>
     {showRunners && token && <RunnersPanel baseUrl={baseUrl} />}
+    {showRunners && token && <MemoryPanel baseUrl={baseUrl} />}
+    {showRunners && token && <UsagePanel baseUrl={baseUrl} />}
     </>
   )
 }

@@ -70,6 +70,7 @@ export function approvalSentence(tool: string | undefined, args: string | undefi
     } catch { /* fall through */ }
     return `I would like to run the project's tests. This runs the project's own scripts on your computer, not in a sandbox.`
   }
+  if (tool === 'workflow.plan') return 'I would like to build this in steps. Please check the plan first.'
   if (tool?.startsWith('mcp.')) return 'I would like to use a tool from an outside server. Please check what I am sending.'
   return 'I would like to do one thing that changes something. Please check it first.'
 }
