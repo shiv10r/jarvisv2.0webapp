@@ -1,0 +1,83 @@
+/* The reply: a quiet card. Wide content (code, tables) scrolls inside it, never the page. */
+.answer {
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.answer > :first-child { margin-top: 0; }
+.answer > :last-child { margin-bottom: 0; }
+
+.answer p,
+.answer ul,
+.answer ol,
+.answer pre,
+.answer table,
+.answer blockquote { margin: 0 0 var(--space-3); }
+
+.answer ul,
+.answer ol { padding-left: var(--space-5); }
+
+.answer h1,
+.answer h2,
+.answer h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+  font-weight: 600;
+}
+
+.answer h1 { font-size: var(--text-lg); line-height: var(--lh-lg); letter-spacing: -0.01em; }
+
+.answer a { color: var(--accent); }
+.answer a:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+
+.answer code {
+  padding: 0 var(--space-1);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.answer pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  line-height: var(--lh-sm);
+}
+
+.answer pre code { padding: 0; background: transparent; border: 0; overflow-wrap: normal; }
+
+.answer table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.answer th,
+.answer td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: normal;
+}
+
+.answer blockquote {
+  margin-inline: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line-strong);
+  color: var(--fg-muted);
+}
