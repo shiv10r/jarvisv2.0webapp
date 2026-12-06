@@ -64,5 +64,5 @@ test('letting go ends both the browser engine and a recording', () => {
 
 test('every error code has a plain sentence', () => {
   for (const code of ['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'unstable', 'whatever'])
-    assert.match(new SpeechError(code).message, /\w{10,}/)
+    assert.match(new SpeechError(code).message, /\w+ \w+ \w+ \w+/)
 })
