@@ -1,5 +1,6 @@
 // App only wires things up (CLAUDE.md rule 9). Features live in src/features, logic in src/lib.
 import { useState } from 'react'
+import { useReleaseMic } from '../features/talk/useReleaseMic'
 import { LoginPanel } from '../features/auth/LoginPanel'
 import { getToken, resetConversation, setToken } from '../lib/auth/session'
 import { HistoryView } from '../features/history/HistoryView'
@@ -33,6 +34,7 @@ export function App() {
   const [token, setTokenState] = useState(getToken)
   const changeToken = (t: string) => { setToken(t); setTokenState(t) }
   const [page, setPage] = useState<Page>('talk')
+  useReleaseMic(page !== 'talk', speechStop) // the talk screen stays mounted behind the other pages
   const [chat, setChat] = useState(0)
   const [needsOk, setNeedsOk] = useState(false)
   const [projectKey, setProjectKey] = useState(0) // bumped whenever a run may have changed files
