@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { browserEngine, speak, stopSpeaking, canListen, listen } from './browserSpeech.ts'
+import { browserEngine, speak, stopSpeaking, canListen, listen, stopListening } from './browserSpeech.ts'
 
 type Utterance = { text: string; onend: (() => void) | null; onerror: (() => void) | null }
 type Synth = { spoken: Utterance[]; cancelled: number; speak(u: Utterance): void; cancel(): void; getVoices(): Array<{ name: string; lang: string; localService: boolean }> }
@@ -84,6 +84,7 @@ test('listen resolves with the transcript and canListen sees the engine', async 
   const r = recognitionInstances[0]
   assert.equal(r.lang, 'en-GB')
   r.onresult?.({ results: [[{ transcript: 'hello jarvis' }]] })
+  stopListening() // the person lets go; the browser then ends the session
   r.onend?.()
   assert.equal(await pending, 'hello jarvis')
 })
