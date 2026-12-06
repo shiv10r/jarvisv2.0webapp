@@ -89,10 +89,10 @@ test('listen resolves with the transcript and canListen sees the engine', async 
   assert.equal(await pending, 'hello jarvis')
 })
 
-test('listen is empty when unsupported or on an error', async () => {
+test('listen is empty when unsupported, and says why when the engine fails', async () => {
   assert.equal(await listen(), '')
   ;(globalThis as Record<string, unknown>).window = { speechSynthesis: synth, SpeechRecognition: FakeRecognition }
   const pending = listen()
   recognitionInstances[0].onerror?.()
-  assert.equal(await pending, '')
+  await assert.rejects(pending, (e: Error) => e.name === 'SpeechError')
 })

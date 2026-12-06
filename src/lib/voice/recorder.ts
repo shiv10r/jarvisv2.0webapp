@@ -1,4 +1,5 @@
 import { stopSpeaking } from './browserSpeech.ts'
+import { SpeechError } from './speechError.ts'
 import { transcribeAudio } from './transcribe.ts'
 
 /** True when this browser can record audio (microphone plus MediaRecorder). */
@@ -27,7 +28,8 @@ export async function recordAndTranscribe(baseUrl: string): Promise<string> {
   let stream: MediaStream | null = null
   try {
     stopSpeaking() // the user talking always wins over Jarvis talking
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { return '' } // permission denied or no microphone
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
+    catch (e) { throw new SpeechError((e as { name?: string })?.name === 'NotFoundError' ? 'audio-capture' : 'not-allowed') } // permission denied or no microphone
 
     const rec = new MediaRecorder(stream)
     const chunks: Blob[] = []
@@ -48,11 +50,16 @@ export async function recordAndTranscribe(baseUrl: string): Promise<string> {
     if (blob.size < MIN_BYTES) return ''
     return await transcribeAudio(baseUrl, blob)
   } catch (e) {
-    if (e instanceof Error && e.name === 'TranscribeError') throw e
+    if (e instanceof Error && (e.name === 'TranscribeError' || e.name === 'SpeechError')) throw e
     return '' // the recorder itself failed (unsupported format, device vanished): nothing to say, the mic is released below
   } finally {
     if (stream) releaseMicrophone(stream) // setup failed before recording ended: never leave the microphone on
     active = null
     starting = false
   }
+}
+
+/** Ends a recording in progress (the person let go of the talk button). The pending recordAndTranscribe() then sends what was recorded. */
+export function stopRecording(): void {
+  if (active && active.state !== 'inactive') active.stop()
 }

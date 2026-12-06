@@ -63,7 +63,7 @@ test('silence is not an error: it waits for the person', async () => {
   assert.equal(await heard, 'hello')
 })
 
-test('a refused or missing microphone ends at once with what was heard', async () => {
+test('a failure after something was heard still returns what was heard', async () => {
   for (const error of ['not-allowed', 'service-not-allowed', 'audio-capture', 'network']) {
     sessions = []
     const heard = listen()
@@ -72,6 +72,16 @@ test('a refused or missing microphone ends at once with what was heard', async (
     sessions[0].onend?.()
     assert.equal(await heard, 'first part', error)
     assert.equal(sessions.length, 1, error + ': it tried again')
+  }
+})
+
+test('a failure with nothing heard says what failed, so the screen can tell the person', async () => {
+  for (const error of ['not-allowed', 'service-not-allowed', 'audio-capture', 'network']) {
+    sessions = []
+    const heard = listen()
+    sessions[0].onerror?.({ error })
+    sessions[0].onend?.()
+    await assert.rejects(heard, (e: Error & { code?: string }) => e.name === 'SpeechError' && e.code === error, error)
   }
 })
 
@@ -86,9 +96,9 @@ test('the microphone is never left on: it stops by itself after a minute', async
   assert.equal(sessions.length, 1)
 })
 
-test('an engine that ends instantly over and over is given up on', async () => {
+test('an engine that ends instantly over and over is given up on, with a reason', async () => {
   const heard = listen()
   for (let i = 0; i < 20 && sessions[i]; i++) sessions[i].onend?.()
-  assert.equal(await heard, '')
+  await assert.rejects(heard, (e: Error & { code?: string }) => e.code === 'unstable')
   assert.ok(sessions.length <= 6, 'restarted ' + sessions.length + ' times')
 })
