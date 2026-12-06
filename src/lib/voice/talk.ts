@@ -26,7 +26,7 @@ export function createTalk(deps: TalkDeps) {
       try {
         return await deps.listen()
       } catch (e) {
-        if (!held) return '' // they already let go: nothing is left to rescue
+        if (!held) { if (e instanceof SpeechError) throw e; return '' } // they already let go: nothing new starts, but the reason is still told
         if (e instanceof SpeechError && FALLBACK.has(e.code) && deps.canRecord) return deps.record()
         throw e
       }

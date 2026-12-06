@@ -9,6 +9,7 @@ export const canRecord = (): boolean =>
 const MAX_MS = 60_000
 const MIN_BYTES = 1_000 // anything smaller is a tap, not speech
 let active: MediaRecorder | null = null
+let cancelStart = false // set when the person lets go while the microphone is still starting
 let starting = false // set before the first await: a second tap while the permission prompt is open must not start a second recorder
 
 function releaseMicrophone(stream: MediaStream): void {
@@ -25,11 +26,13 @@ export async function recordAndTranscribe(baseUrl: string): Promise<string> {
   if (active) { active.stop(); return '' }
   if (starting) return ''
   starting = true
+  cancelStart = false
   let stream: MediaStream | null = null
   try {
     stopSpeaking() // the user talking always wins over Jarvis talking
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
     catch (e) { throw new SpeechError((e as { name?: string })?.name === 'NotFoundError' ? 'audio-capture' : 'not-allowed') } // permission denied or no microphone
+    if (cancelStart) return '' // the person let go while the microphone was still starting: record nothing (the finally below releases it)
 
     const rec = new MediaRecorder(stream)
     const chunks: Blob[] = []
@@ -61,5 +64,6 @@ export async function recordAndTranscribe(baseUrl: string): Promise<string> {
 
 /** Ends a recording in progress (the person let go of the talk button). The pending recordAndTranscribe() then sends what was recorded. */
 export function stopRecording(): void {
+  if (starting) cancelStart = true
   if (active && active.state !== 'inactive') active.stop()
 }
