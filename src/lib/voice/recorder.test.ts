@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { recordAndTranscribe } from './recorder.ts'
+import { recordAndTranscribe, stopRecording } from './recorder.ts'
 import { TranscribeError } from './transcribe.ts'
 
 // A fake microphone and recorder, so the tap, tap, upload flow and every cleanup path can be checked without a browser.
@@ -98,3 +98,22 @@ test('a new recording can start after the previous one ended (no stuck state)', 
   assert.equal(tracks.length, 2)
   assert.ok(tracks.every((t) => t.stopped === 1))
 })
+
+test('letting go while the microphone is still starting means nothing is recorded and the microphone is released', async () => {
+  permissionGate = () => {}
+  const pending = recordAndTranscribe('http://api')
+  await tick()
+  stopRecording() // the person let go before the browser finished starting the microphone
+  const release = permissionGate as unknown as () => void
+  release()
+  assert.equal(await pending, '')
+  assert.equal(recorders, 0, 'a recorder was started after the person let go')
+  assert.equal(tracks.length, 1)
+  assert.equal(tracks[0].stopped, 1, 'the microphone was left on')
+  permissionGate = null // the microphone is allowed from now on
+  const next = recordAndTranscribe('http://api') // the next press works normally
+  await tick()
+  stopRecording()
+  assert.equal(await next, 'hello jarvis')
+})
+

@@ -18,16 +18,27 @@ import { authHeaders } from '../lib/auth/session'
 import { createAudioPlayer } from '../lib/voice/audioPlayer'
 import { browserEngine, canListen, listen, setSpeechEngine, speak, stopListening, stopSpeaking } from '../lib/voice/browserSpeech'
 import { createServerSpeechEngine } from '../lib/voice/serverSpeech'
-import { canRecord, recordAndTranscribe } from '../lib/voice/recorder'
+import { canRecord, recordAndTranscribe, stopRecording } from '../lib/voice/recorder'
+import { createTalk } from '../lib/voice/talk'
 
 const API_URL: string = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_API_URL ?? 'http://localhost:5080'
 
 // Replies are spoken by the server's natural voice (Groq or ElevenLabs) when it has one; the browser's own voice speaks otherwise.
 if (typeof Audio !== 'undefined') setSpeechEngine(createServerSpeechEngine({ baseUrl: API_URL, player: createAudioPlayer(), fallback: browserEngine, headers: () => authHeaders() }))
 
-// Talking: the browser's own recognition where it has one (hold, let go, it stops); otherwise record and upload (the next call stops it).
-const speechListen = canListen() ? listen : canRecord() ? () => recordAndTranscribe(API_URL) : undefined
-const speechStop = canListen() ? stopListening : canRecord() ? () => { void recordAndTranscribe(API_URL) } : undefined
+// Talking: the browser's own recognition where it has one (hold, let go, it stops). If that engine fails while the button is held
+// (its cloud service is unreachable, for example), the same press carries on as a recording sent to the server.
+const talk = canListen() || canRecord()
+  ? createTalk({
+      listen: canListen() ? listen : () => recordAndTranscribe(API_URL),
+      record: () => recordAndTranscribe(API_URL),
+      stopListening: canListen() ? stopListening : () => {},
+      stopRecording,
+      canRecord: canRecord(),
+    })
+  : null
+const speechListen = talk ? () => talk.start() : undefined
+const speechStop = talk ? () => talk.stop() : undefined
 
 export function App() {
   const theme = useTheme()

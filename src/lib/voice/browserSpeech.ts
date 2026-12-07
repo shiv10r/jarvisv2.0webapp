@@ -1,6 +1,7 @@
 // Speech through the browser's own engines: no key, no package. Both degrade quietly where the browser has no support.
 import { createSpeechQueue, type SpeechEngine } from './speechQueue.ts'
 import { pickVoice } from './pickVoice.ts'
+import { SpeechError } from './speechError.ts'
 
 const hasSpeech = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -91,7 +92,7 @@ export function listen(): Promise<string> {
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition
   if (!Ctor) return Promise.resolve('')
   finishActive?.() // one microphone: an older session ends first
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const said: string[] = []
     let current: Recognition
     let released = false
@@ -102,12 +103,15 @@ export function listen(): Promise<string> {
       released = true
       try { current.stop() } catch { end() /* already stopped: nothing more will arrive */ }
     }
-    const end = (): void => {
+    // Ends the press. Whatever was heard is kept; a failure with nothing heard is reported with its reason instead of staying silent.
+    const end = (failure?: string): void => {
       if (done) return
       done = true
       clearTimeout(limit)
       if (finishActive === finish) finishActive = null // a stale session ending must not clear a newer one
-      resolve(said.join(' ').trim())
+      const text = said.join(' ').trim()
+      if (failure && !text) reject(new SpeechError(failure))
+      else resolve(text)
     }
     const limit = setTimeout(finish, MAX_LISTEN_MS)
 
@@ -121,11 +125,12 @@ export function listen(): Promise<string> {
       // The list holds every phrase of this session so far, so it replaces what this session said before.
       r.onresult = (e) => { part = Array.from(e.results, (alternatives) => alternatives[0]?.transcript?.trim() ?? '').filter(Boolean).join(' ') }
       const keep = (): void => { if (part) said.push(part); part = '' }
-      r.onerror = (e) => { if (!WAITABLE.has(e?.error ?? '')) { keep(); end() } }
+      r.onerror = (e) => { const code = e?.error ?? 'unknown'; if (!WAITABLE.has(code)) { keep(); end(code) } }
       r.onend = () => {
         keep()
         instantEnds = Date.now() - startedAt < MIN_SESSION_MS ? instantEnds + 1 : 0
-        if (done || released || instantEnds > MAX_INSTANT_ENDS) { end(); return }
+        if (done || released) { end(); return }
+        if (instantEnds > MAX_INSTANT_ENDS) { end('unstable'); return }
         try { begin() } catch { end() }
       }
       current = r

@@ -175,7 +175,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
     const pressedFor = latest.current.state.approval?.approvalId ?? null
     setTalking(true)
     void listen()
-      .then((s) => { if (s) handleSpoken(s, pressedFor) })
+      .then((s) => { if (s) handleSpoken(s, pressedFor); else setProblem('I did not hear anything. Hold the button, speak, then let go. You can also type your request.') })
       .catch((e) => setProblem(e instanceof Error ? e.message : 'Could not hear that.'))
       .finally(() => setTalking(false))
   }
