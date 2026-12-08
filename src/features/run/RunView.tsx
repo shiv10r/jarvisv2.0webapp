@@ -191,7 +191,7 @@ export function RunView({ baseUrl, createRun, connect, speak, listen, stopListen
   const empty = !heard && !answer && state.tools.length === 0 && !error
 
   return (
-    <section className={styles.screen} aria-label="Run">
+    <section className={styles.screen} aria-label="Run" data-empty={empty}>
       <div className={styles.stage}>
         <VoiceOrb state={orbState(talking, state, denied || !!error)} />
         <ModeSwitch mode={mode} onChange={setMode} disabled={busy || running} />
