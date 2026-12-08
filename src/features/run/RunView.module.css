@@ -98,8 +98,9 @@
   .side { grid-area: side; }
   .screen > :last-child { grid-area: bar; margin-top: var(--space-4); }
 
-  /* The empty state has nothing for the right column, so the orb and suggestions take the middle. */
-  .screen:has([data-role="suggestions"]):has(> .side:empty) .stage { grid-column: 1 / -1; }
+  /* The empty state has nothing for the right column, so the orb and suggestions take the middle of the whole width. */
+  .screen[data-empty="true"] .stage { grid-column: 1 / -1; position: static; padding-top: var(--space-6); }
+  .screen[data-empty="true"] .side { display: none; }
   /* A long answer scrolls with the page instead of sticking with its end out of reach. */
   .screen:has([data-role="answer"]) .stage { position: static; }
 }
