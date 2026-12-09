@@ -15,26 +15,31 @@
   color: var(--fg);
 }
 
+/* Phone: one tidy column. Wider screens: the chips wrap in a row. */
 .chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
   gap: var(--space-2);
+  width: 100%;
+  max-width: 360px;
 }
 
 .chip {
   min-height: var(--touch-min);
-  padding: 0 var(--space-4);
-  background: transparent;
-  border: 1px solid var(--line-strong);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   color: var(--fg-muted);
   font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
   cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
-.chip:hover {
+.chip:hover:not(:disabled) {
   border-color: var(--accent);
+  background: var(--surface-hover);
   color: var(--fg);
 }
 
@@ -46,4 +51,13 @@
 .chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 640px;
+  }
 }

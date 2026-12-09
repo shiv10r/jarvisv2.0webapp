@@ -1,0 +1,54 @@
+.switch {
+  display: inline-grid;
+  grid-auto-columns: minmax(96px, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.option,
+.undo {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The selected mode is a soft highlight, so the talk button stays the one loud action (DESIGN.md). */
+.option[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.option:hover:not(:disabled) { color: var(--fg); }
+
+.undo {
+  align-self: flex-start;
+  border-color: var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+}
+
+.undo:hover:not(:disabled) { background: var(--surface-hover); }
+
+.option:disabled,
+.undo:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.option:focus-visible,
+.undo:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
+}

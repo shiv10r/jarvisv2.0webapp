@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: var(--space-5);
   min-height: calc(100dvh - 120px);
-  padding-top: var(--space-4);
+  padding-top: var(--space-5);
 }
 
 .stage {
@@ -13,6 +13,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
   padding: 0 var(--space-4);
 }
 
@@ -20,8 +21,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
   padding: 0 var(--space-4);
 }
+
+.side:empty { display: none; }
 
 /* When the card is scrolled into view it stops above the sticky talk bar instead of under it. */
 .approval {
@@ -34,17 +38,10 @@
   text-align: center;
   font-size: var(--text-caption);
   line-height: 30px;
+  letter-spacing: -0.01em;
   color: var(--fg);
-}
-
-.answer {
-  width: 100%;
-  max-width: 640px;
-  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-
-.answer p { margin: 0 0 var(--space-3); }
 
 .problem {
   width: 100%;
@@ -60,22 +57,24 @@
   color: var(--fg);
 }
 
-.problem p { margin: 0; }
+.problem p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 .problem button {
+  flex: none;
   min-height: var(--touch-min);
   padding: 0 var(--space-4);
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--blocked);
   border-radius: var(--radius-md);
   color: var(--fg);
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .problem button:focus-visible {
-  outline: var(--focus-width, 2px) solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 /* The talk bar is the last child and sticks to the bottom; the screen grows so it stays down. */
@@ -88,6 +87,7 @@
     grid-template-areas:
       "stage side"
       "bar bar";
+    align-content: space-between;
     align-items: start;
     column-gap: var(--space-6);
     max-width: 1120px;
@@ -97,4 +97,10 @@
   .stage { grid-area: stage; position: sticky; top: var(--space-4); }
   .side { grid-area: side; }
   .screen > :last-child { grid-area: bar; margin-top: var(--space-4); }
+
+  /* The empty state has nothing for the right column, so the orb and suggestions take the middle of the whole width. */
+  .screen[data-empty="true"] .stage { grid-column: 1 / -1; position: static; padding-top: var(--space-6); }
+  .screen[data-empty="true"] .side { display: none; }
+  /* A long answer scrolls with the page instead of sticking with its end out of reach. */
+  .screen:has([data-role="answer"]) .stage { position: static; }
 }

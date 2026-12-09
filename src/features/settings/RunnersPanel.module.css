@@ -1,8 +1,41 @@
-.root { max-width: 40rem; margin: 1rem auto 0; padding: 0 1rem 1rem; }
-.root button { min-height: 44px; padding: 0 1rem; border-radius: var(--radius-sm); border: 1px solid var(--line); background: transparent; color: inherit; }
-.list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
-.item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.code { margin-top: 1rem; overflow-wrap: anywhere; }
-.code strong { font-size: 1.4rem; letter-spacing: 0.15em; }
-.note { opacity: 0.7; }
-.error { color: var(--blocked); }
+.root { composes: card from '../../design/Card.module.css'; }
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.list:empty { display: none; }
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.item > span { min-width: 0; }
+.item button + button { margin-left: var(--space-2); }
+
+.code { margin: var(--space-3) 0 0; overflow-wrap: anywhere; }
+
+.code strong {
+  display: block;
+  margin: var(--space-2) 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
+  letter-spacing: 0.15em;
+}
+
+.note { margin: 0 0 var(--space-3); color: var(--fg-muted); }
+.error { margin: 0 0 var(--space-3); color: var(--blocked); }

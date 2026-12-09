@@ -1,5 +1,32 @@
-.root { max-width: 40rem; margin: 0 auto; padding: 1rem; }
-.list { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1rem; margin: 0; }
-.list dt { opacity: 0.7; }
-.list dd { margin: 0; overflow-wrap: anywhere; }
-@media (max-width: 480px) { .list { grid-template-columns: 1fr; gap: 0.2rem; } .list dd { margin-bottom: 0.6rem; } }
+.root { composes: card from '../../design/Card.module.css'; }
+
+.list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+}
+
+.list dt,
+.list dd { margin: 0; padding: var(--space-3) 0; }
+
+.list dt { padding-right: var(--space-4); color: var(--fg-muted); }
+.list dd { overflow-wrap: anywhere; color: var(--fg); }
+
+.list dt:not(:first-of-type),
+.list dd:not(:first-of-type) { border-top: 1px solid var(--line); }
+
+.list dt:first-of-type,
+.list dd:first-of-type { padding-top: 0; }
+
+.list dt:last-of-type,
+.list dd:last-of-type { padding-bottom: 0; }
+
+@media (max-width: 480px) {
+  .list { grid-template-columns: minmax(0, 1fr); }
+  .list dt { padding-right: 0; padding-bottom: 0; font-size: var(--text-xs); line-height: var(--lh-xs); }
+  .list dd { padding-top: var(--space-1); }
+  .list dt:last-of-type { padding-bottom: 0; }
+  .list dd:not(:first-of-type) { border-top: 0; }
+}

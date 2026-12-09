@@ -71,7 +71,7 @@ export function TalkBar({ talking, canTalk, running, busy, onTalkStart, onTalkEn
           aria-label={talking ? 'Stop listening' : 'Hold to talk'}
           onPointerDown={onPointerDown}
           onPointerUp={release}
-          onPointerCancel={release}
+          onPointerCancel={() => { endedOnPress.current = false }} // the browser took the pointer (a permission prompt, a system gesture): that is not the person letting go
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
           onClick={(e) => { if (e.detail === 0) press() }} // keyboard Enter on the button (no pointer): toggles, so it ends listening too
